@@ -1,18 +1,23 @@
 #include "raylib.h"
 #include "raymath.h"
 #include <stdbool.h>
+#include <stdlib.h>
 #include <stdio.h>
 
 #define MAX_ENEMIES 500
 #define MAX_BULLETS 1000
 #define MAX_GEMS 1000
 
-// --- СОСТОЯНИЯ ИГРЫ ---
-typedef enum GameState {
-    PLAYING,
-    UPGRADE,
-    GAME_OVER
-} GameState;
+// --- СОСТОЯНИЯ И ПЕРЕЧИСЛЕНИЯ ---
+typedef enum GameState { PLAYING, UPGRADE, GAME_OVER } GameState;
+
+typedef enum UpgradeType {
+    UPG_FIRE_RATE,
+    UPG_DAMAGE,
+    UPG_HEAL,
+    UPG_SHOTGUN,
+    UPG_ORBITAL
+} UpgradeType;
 
 // --- СТРУКТУРЫ ---
 typedef struct Enemy {
@@ -30,6 +35,7 @@ typedef struct Bullet {
     float speed;
     float radius;
     int damage;
+    Color color;
     bool active;
 } Bullet;
 
@@ -43,47 +49,52 @@ typedef struct Gem {
 typedef struct Player {
     Vector2 pos;
     float radius;
+    
+    // Базовое оружие
     float shootTimer;
     float shootCooldown;
+    int baseDamage;
     
-    // Новые статы для RPG-элемента
+    // Дробовик (Доп. оружие)
+    bool hasShotgun;
+    float shotgunTimer;
+    float shotgunCooldown;
+    
+    // Орбитальный клинок (Доп. оружие)
+    bool hasOrbital;
+    float orbitalAngle;
+    float orbitalRadius;
+    int orbitalDamage;
+
+    // RPG статы
     int health;
     int maxHealth;
     int exp;
     int expToNextLevel;
     int level;
-    float magnetRadius;
 } Player;
 
-// --- ГЛОБАЛЬНЫЕ ПУЛЫ ---
+// --- ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ ---
 Enemy enemies[MAX_ENEMIES] = {0};
 Bullet bullets[MAX_BULLETS] = {0};
 Gem gems[MAX_GEMS] = {0};
+
+UpgradeType currentChoices[3]; // Текущие 3 карточки на выбор
 
 // --- ФУНКЦИИ ---
 void SpawnEnemy(Vector2 pos, int health, float speed, int damage) {
     for (int i = 0; i < MAX_ENEMIES; i++) {
         if (!enemies[i].active) {
-            enemies[i].pos = pos;
-            enemies[i].radius = 12.0f;
-            enemies[i].speed = speed;
-            enemies[i].health = health;
-            enemies[i].damage = damage;
-            enemies[i].active = true;
+            enemies[i] = (Enemy){pos, 12.0f, speed, health, damage, true};
             break;
         }
     }
 }
 
-void ShootBullet(Vector2 pos, Vector2 target, int damage) {
+void ShootBullet(Vector2 pos, Vector2 dir, int damage, Color color) {
     for (int i = 0; i < MAX_BULLETS; i++) {
         if (!bullets[i].active) {
-            bullets[i].pos = pos;
-            bullets[i].dir = Vector2Normalize(Vector2Subtract(target, pos));
-            bullets[i].speed = 600.0f;
-            bullets[i].radius = 4.0f;
-            bullets[i].damage = damage;
-            bullets[i].active = true;
+            bullets[i] = (Bullet){pos, dir, 600.0f, 5.0f, damage, color, true};
             break;
         }
     }
@@ -92,12 +103,37 @@ void ShootBullet(Vector2 pos, Vector2 target, int damage) {
 void SpawnGem(Vector2 pos, int value) {
     for (int i = 0; i < MAX_GEMS; i++) {
         if (!gems[i].active) {
-            gems[i].pos = pos;
-            gems[i].value = value;
-            gems[i].radius = 4.0f;
-            gems[i].active = true;
+            gems[i] = (Gem){pos, value, 4.0f, true};
             break;
         }
+    }
+}
+
+void RollUpgrades() {
+    // Выбираем 3 случайных апгрейда из 5 возможных
+    for (int i = 0; i < 3; i++) {
+        currentChoices[i] = (UpgradeType)GetRandomValue(0, 4);
+    }
+}
+
+void ApplyUpgrade(Player *p, UpgradeType type) {
+    switch(type) {
+        case UPG_FIRE_RATE: p->shootCooldown *= 0.8f; break; // Ускоряем на 20%
+        case UPG_DAMAGE:    p->baseDamage += 5; break;       // Добавляем урон
+        case UPG_HEAL:      p->health = p->maxHealth; break; // Полное исцеление
+        case UPG_SHOTGUN:   p->hasShotgun = true; break;     // Активируем дробовик
+        case UPG_ORBITAL:   p->hasOrbital = true; break;     // Активируем орбиталь
+    }
+}
+
+const char* GetUpgradeName(UpgradeType type) {
+    switch(type) {
+        case UPG_FIRE_RATE: return "+ Fire Rate";
+        case UPG_DAMAGE:    return "+ Damage";
+        case UPG_HEAL:      return "Full Heal";
+        case UPG_SHOTGUN:   return "Unlock Shotgun";
+        case UPG_ORBITAL:   return "Unlock Orbital";
+        default:            return "Unknown";
     }
 }
 
@@ -105,7 +141,7 @@ int main(void) {
     const int screenWidth = 800;
     const int screenHeight = 800;
 
-    InitWindow(screenWidth, screenHeight, "Geometry Tower - Alpha 0.2");
+    InitWindow(screenWidth, screenHeight, "Geometry Tower - Alpha 0.3");
     SetTargetFPS(60);
 
     GameState state = PLAYING;
@@ -113,18 +149,28 @@ int main(void) {
     Player player = {
         .pos = { screenWidth / 2.0f, screenHeight / 2.0f },
         .radius = 20.0f,
-        .shootCooldown = 0.3f, // Скорострельность
+        .shootCooldown = 0.4f,
         .shootTimer = 0.0f,
+        .baseDamage = 10,
+        
+        .hasShotgun = false,
+        .shotgunCooldown = 1.5f,
+        .shotgunTimer = 0.0f,
+        
+        .hasOrbital = false,
+        .orbitalAngle = 0.0f,
+        .orbitalRadius = 80.0f,
+        .orbitalDamage = 5,
+
         .maxHealth = 100,
         .health = 100,
         .exp = 0,
-        .expToNextLevel = 50, // Опыта до 2 уровня
-        .level = 1,
-        .magnetRadius = 150.0f // Радиус притяжения кристаллов
+        .expToNextLevel = 30, // Снижено для быстрого теста
+        .level = 1
     };
 
     float spawnTimer = 0.0f;
-    float spawnRate = 1.0f; // 1 враг в секунду
+    float spawnRate = 1.0f;
 
     while (!WindowShouldClose()) {
         float dt = GetFrameTime();
@@ -133,10 +179,10 @@ int main(void) {
         // СОСТОЯНИЕ: ИГРА
         // ==========================================
         if (state == PLAYING) {
+            
             // --- 1. СПАВНЕР ВРАГОВ ---
             spawnTimer += dt;
             if (spawnTimer >= spawnRate) {
-                // Спавним за пределами экрана
                 Vector2 spawnPos;
                 if (GetRandomValue(0, 1) == 0) {
                     spawnPos.x = GetRandomValue(-100, screenWidth + 100);
@@ -146,14 +192,14 @@ int main(void) {
                     spawnPos.y = GetRandomValue(-100, screenHeight + 100);
                 }
                 
-                SpawnEnemy(spawnPos, 10 + (player.level * 2), 80.0f + (player.level * 5), 10);
+                SpawnEnemy(spawnPos, 20 + (player.level * 5), 80.0f + (player.level * 2), 10);
                 spawnTimer = 0.0f;
-                
-                // Слегка ускоряем спавн со временем
-                if (spawnRate > 0.2f) spawnRate -= 0.01f; 
+                if (spawnRate > 0.15f) spawnRate -= 0.01f; 
             }
 
-            // --- 2. ЛОГИКА ИГРОКА (Стрельба) ---
+            // --- 2. ЛОГИКА ИГРОКА (Прицеливание и Стрельба) ---
+            
+            // Ищем ближайшего врага для авто-прицеливания
             float minDistance = 99999.0f;
             int targetIndex = -1;
             for (int i = 0; i < MAX_ENEMIES; i++) {
@@ -166,13 +212,73 @@ int main(void) {
                 }
             }
 
+            // Определяем направление стрельбы (Мышь или Авто)
+            Vector2 aimDir = {0};
+            bool shouldShoot = false;
+
+            if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
+                // РУЧНОЕ УПРАВЛЕНИЕ
+                aimDir = Vector2Normalize(Vector2Subtract(GetMousePosition(), player.pos));
+                shouldShoot = true;
+            } else if (targetIndex != -1) {
+                // АВТО-ПРИЦЕЛИВАНИЕ
+                aimDir = Vector2Normalize(Vector2Subtract(enemies[targetIndex].pos, player.pos));
+                shouldShoot = true;
+            }
+
+            // Стрельба базовым оружием
             player.shootTimer += dt;
-            if (player.shootTimer >= player.shootCooldown && targetIndex != -1) {
-                ShootBullet(player.pos, enemies[targetIndex].pos, 5 + player.level);
+            if (shouldShoot && player.shootTimer >= player.shootCooldown) {
+                ShootBullet(player.pos, aimDir, player.baseDamage, YELLOW);
                 player.shootTimer = 0.0f;
             }
 
+            // Стрельба дробовиком (Если разблокирован)
+            if (player.hasShotgun) {
+                player.shotgunTimer += dt;
+                if (shouldShoot && player.shotgunTimer >= player.shotgunCooldown) {
+                    // Создаем 3 пули с разбросом (используем Vector2Rotate из raymath.h)
+                    ShootBullet(player.pos, aimDir, player.baseDamage * 2, ORANGE); // Центр
+                    ShootBullet(player.pos, Vector2Rotate(aimDir, -0.3f), player.baseDamage * 2, ORANGE); // Влево
+                    ShootBullet(player.pos, Vector2Rotate(aimDir, 0.3f), player.baseDamage * 2, ORANGE);  // Вправо
+                    player.shotgunTimer = 0.0f;
+                }
+            }
+
+            // Обновление Орбитального клинка (Если разблокирован)
+            Vector2 orbitalPos = {0};
+            if (player.hasOrbital) {
+                player.orbitalAngle += 3.0f * dt; // Скорость вращения
+                orbitalPos.x = player.pos.x + cosf(player.orbitalAngle) * player.orbitalRadius;
+                orbitalPos.y = player.pos.y + sinf(player.orbitalAngle) * player.orbitalRadius;
+            }
+
             // --- 3. ДВИЖЕНИЕ ОБЪЕКТОВ ---
+            
+            // Гемы (ГЛОБАЛЬНЫЙ МАГНИТ)
+            for (int i = 0; i < MAX_GEMS; i++) {
+                if (gems[i].active) {
+                    // Всегда летят к игроку
+                    Vector2 dir = Vector2Normalize(Vector2Subtract(player.pos, gems[i].pos));
+                    gems[i].pos = Vector2Add(gems[i].pos, Vector2Scale(dir, 350.0f * dt)); // Скорость магнита
+                    
+                    // Сбор гема
+                    if (Vector2Distance(player.pos, gems[i].pos) < player.radius + 10.0f) {
+                        player.exp += gems[i].value;
+                        gems[i].active = false;
+                        
+                        // Level Up!
+                        if (player.exp >= player.expToNextLevel) {
+                            player.level++;
+                            player.exp -= player.expToNextLevel;
+                            player.expToNextLevel = (int)(player.expToNextLevel * 1.5f);
+                            RollUpgrades(); // Генерируем 3 карточки
+                            state = UPGRADE; // Ставим на паузу
+                        }
+                    }
+                }
+            }
+
             // Пули
             for (int i = 0; i < MAX_BULLETS; i++) {
                 if (bullets[i].active) {
@@ -184,47 +290,33 @@ int main(void) {
                 }
             }
 
-            // Враги
+            // Враги (Движение и столкновение с игроком/орбиталью)
             for (int i = 0; i < MAX_ENEMIES; i++) {
                 if (enemies[i].active) {
                     Vector2 dir = Vector2Normalize(Vector2Subtract(player.pos, enemies[i].pos));
                     enemies[i].pos = Vector2Add(enemies[i].pos, Vector2Scale(dir, enemies[i].speed * dt));
 
-                    // Столкновение врага с башней
+                    // Столкновение с Башней
                     if (CheckCollisionCircles(enemies[i].pos, enemies[i].radius, player.pos, player.radius)) {
                         player.health -= enemies[i].damage;
-                        enemies[i].active = false; // Враг камикадзе
+                        enemies[i].active = false; 
                         if (player.health <= 0) state = GAME_OVER;
                     }
-                }
-            }
 
-            // Гемы (Магнит)
-            for (int i = 0; i < MAX_GEMS; i++) {
-                if (gems[i].active) {
-                    float dist = Vector2Distance(player.pos, gems[i].pos);
-                    // Если гем в радиусе магнита — летит к игроку
-                    if (dist < player.magnetRadius) {
-                        Vector2 dir = Vector2Normalize(Vector2Subtract(player.pos, gems[i].pos));
-                        gems[i].pos = Vector2Add(gems[i].pos, Vector2Scale(dir, 400.0f * dt));
-                    }
-                    // Если гем коснулся игрока — собираем
-                    if (dist < player.radius) {
-                        player.exp += gems[i].value;
-                        gems[i].active = false;
-                        
-                        // ПРОВЕРКА LEVEL UP
-                        if (player.exp >= player.expToNextLevel) {
-                            player.level++;
-                            player.exp -= player.expToNextLevel;
-                            player.expToNextLevel = (int)(player.expToNextLevel * 1.5f);
-                            state = UPGRADE; // СТАВИМ НА ПАУЗУ
+                    // Столкновение с Орбитальным клинком
+                    if (player.hasOrbital) {
+                        if (CheckCollisionCircles(enemies[i].pos, enemies[i].radius, orbitalPos, 15.0f)) {
+                            enemies[i].health -= player.orbitalDamage; // Постепенный урон
+                            if (enemies[i].health <= 0) {
+                                enemies[i].active = false;
+                                SpawnGem(enemies[i].pos, 15);
+                            }
                         }
                     }
                 }
             }
 
-            // --- 4. КОЛЛИЗИИ (Пули и Враги) ---
+            // Коллизии Пуль и Врагов
             for (int b = 0; b < MAX_BULLETS; b++) {
                 if (!bullets[b].active) continue;
                 for (int e = 0; e < MAX_ENEMIES; e++) {
@@ -236,7 +328,7 @@ int main(void) {
                         
                         if (enemies[e].health <= 0) {
                             enemies[e].active = false;
-                            SpawnGem(enemies[e].pos, 10); // Из врага выпадает 10 опыта
+                            SpawnGem(enemies[e].pos, 10);
                         }
                         break;
                     }
@@ -245,36 +337,19 @@ int main(void) {
         }
         
         // ==========================================
-        // СОСТОЯНИЕ: ВЫБОР УЛУЧШЕНИЯ
-        // ==========================================
-        else if (state == UPGRADE) {
-            // Простейшая заглушка для прокачки (продолжаем по нажатию пробела)
-            if (IsKeyPressed(KEY_SPACE) || IsKeyPressed(KEY_ENTER)) {
-                // Например, улучшаем скорострельность
-                if (player.shootCooldown > 0.05f) player.shootCooldown -= 0.02f;
-                state = PLAYING;
-            }
-        }
-
-        // ==========================================
         // ОТРИСОВКА
         // ==========================================
         BeginDrawing();
-        ClearBackground((Color){ 20, 20, 25, 255 }); // Темный фон
+        ClearBackground((Color){ 15, 15, 20, 255 });
 
         if (state == PLAYING || state == UPGRADE || state == GAME_OVER) {
-            // Радиус магнита (полупрозрачный)
-            DrawCircleLines(player.pos.x, player.pos.y, player.magnetRadius, Fade(SKYBLUE, 0.2f));
-
-            // Гемы
+            
+            // Рисуем Гемы
             for (int i = 0; i < MAX_GEMS; i++) {
-                if (gems[i].active) {
-                    // Используем ромбик (Poly) вместо круга для опыта
-                    DrawPoly(gems[i].pos, 4, gems[i].radius * 1.5f, 0, GREEN);
-                }
+                if (gems[i].active) DrawPoly(gems[i].pos, 4, gems[i].radius * 2.0f, 0, GREEN);
             }
 
-            // Враги
+            // Рисуем Врагов
             for (int i = 0; i < MAX_ENEMIES; i++) {
                 if (enemies[i].active) {
                     DrawRectangleV((Vector2){enemies[i].pos.x - 10, enemies[i].pos.y - 10}, (Vector2){20, 20}, PURPLE);
@@ -282,21 +357,33 @@ int main(void) {
                 }
             }
 
-            // Пули
+            // Рисуем Пули
             for (int i = 0; i < MAX_BULLETS; i++) {
-                if (bullets[i].active) {
-                    DrawCircleV(bullets[i].pos, bullets[i].radius, YELLOW);
-                }
+                if (bullets[i].active) DrawCircleV(bullets[i].pos, bullets[i].radius, bullets[i].color);
             }
 
-            // Игрок (Башня)
+            // Рисуем Орбитальный клинок
+            if (player.hasOrbital) {
+                Vector2 orbitalPos = {
+                    player.pos.x + cosf(player.orbitalAngle) * player.orbitalRadius,
+                    player.pos.y + sinf(player.orbitalAngle) * player.orbitalRadius
+                };
+                DrawCircleV(orbitalPos, 15.0f, SKYBLUE);
+                DrawCircleLines(player.pos.x, player.pos.y, player.orbitalRadius, Fade(SKYBLUE, 0.3f)); // Орбита
+            }
+
+            // Рисуем Игрока (Башню)
             DrawCircleV(player.pos, player.radius, WHITE);
-            DrawCircleV(player.pos, player.radius * 0.8f, (Color){ 30, 30, 40, 255 });
+            DrawCircleV(player.pos, player.radius * 0.8f, DARKGRAY);
+            
+            // Индикатор ручного прицеливания
+            if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
+                DrawLineEx(player.pos, GetMousePosition(), 2.0f, Fade(RED, 0.5f));
+            }
 
             // UI: Полоска здоровья
             DrawRectangle(20, 20, 200, 20, RED);
-            DrawRectangle(20, 20, (int)((player.health / (float)player.maxHealth) * 200), 20, GREEN);
-            DrawRectangleLines(20, 20, 200, 20, WHITE);
+            DrawRectangle(20, 20, (int)((player.health / (float)player.maxHealth) * 200), 20, LIME);
             DrawText(TextFormat("HP: %d/%d", player.health, player.maxHealth), 25, 22, 16, WHITE);
 
             // UI: Полоска Опыта
@@ -305,18 +392,44 @@ int main(void) {
             DrawText(TextFormat("LVL: %d", player.level), 230, 46, 20, SKYBLUE);
         }
 
+        // --- МЕНЮ АПГРЕЙДОВ ---
         if (state == UPGRADE) {
-            DrawRectangle(0, 0, screenWidth, screenHeight, Fade(BLACK, 0.7f));
-            DrawText("LEVEL UP!", screenWidth/2 - MeasureText("LEVEL UP!", 40)/2, 200, 40, GOLD);
+            DrawRectangle(0, 0, screenWidth, screenHeight, Fade(BLACK, 0.8f));
+            DrawText("LEVEL UP!", screenWidth/2 - MeasureText("LEVEL UP!", 40)/2, 150, 40, GOLD);
             
-            // Временный UI для выбора
-            DrawRectangle(screenWidth/2 - 150, 300, 300, 100, LIGHTGRAY);
-            DrawText("Press SPACE to upgrade", screenWidth/2 - MeasureText("Press SPACE to upgrade", 20)/2, 320, 20, BLACK);
-            DrawText("Fire Rate UP!", screenWidth/2 - MeasureText("Fire Rate UP!", 20)/2, 350, 20, DARKBLUE);
+            // Рисуем 3 карточки
+            int cardWidth = 200;
+            int cardHeight = 300;
+            int spacing = 30;
+            int startX = (screenWidth - (3 * cardWidth + 2 * spacing)) / 2;
+            int startY = 250;
+
+            for (int i = 0; i < 3; i++) {
+                Rectangle cardRec = { startX + i * (cardWidth + spacing), startY, cardWidth, cardHeight };
+                
+                // Проверка наведения мыши
+                bool isHovered = CheckCollisionPointRec(GetMousePosition(), cardRec);
+                Color cardColor = isHovered ? LIGHTGRAY : GRAY;
+                
+                DrawRectangleRec(cardRec, cardColor);
+                DrawRectangleLinesEx(cardRec, 4, isHovered ? WHITE : DARKGRAY);
+                
+                // Текст на карточке
+                const char* upgName = GetUpgradeName(currentChoices[i]);
+                DrawText(upgName, cardRec.x + cardWidth/2 - MeasureText(upgName, 20)/2, cardRec.y + cardHeight/2, 20, BLACK);
+
+                // Если кликнули по карточке
+                if (isHovered && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+                    ApplyUpgrade(&player, currentChoices[i]);
+                    state = PLAYING; // Возвращаемся в игру
+                }
+            }
+            DrawText("Choose your upgrade!", screenWidth/2 - MeasureText("Choose your upgrade!", 20)/2, 600, 20, LIGHTGRAY);
         }
         else if (state == GAME_OVER) {
-            DrawRectangle(0, 0, screenWidth, screenHeight, Fade(MAROON, 0.5f));
+            DrawRectangle(0, 0, screenWidth, screenHeight, Fade(MAROON, 0.7f));
             DrawText("GAME OVER", screenWidth/2 - MeasureText("GAME OVER", 60)/2, screenHeight/2 - 30, 60, WHITE);
+            DrawText("Press R to Restart (Not implemented yet)", screenWidth/2 - 180, screenHeight/2 + 50, 20, LIGHTGRAY);
         }
 
         EndDrawing();
