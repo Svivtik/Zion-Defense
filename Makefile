@@ -1,6 +1,8 @@
 NAME = geometry_tower
 CC = clang
-CFLAGS = -std=c11 -Wall -Wextra
+RAYLIB_PATH = resources/libs/raylib
+CFLAGS = -std=c11 -Wall -Wextra -I$(RAYLIB_PATH)
+
 
 # Определение операционной системы
 ifeq ($(OS),Windows_NT)
@@ -10,7 +12,7 @@ ifeq ($(OS),Windows_NT)
     EXT = .exe
 else
     # Настройки для Linux
-    LDFLAGS = -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
+    LDFLAGS = -L$(RAYLIB_PATH) -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
     RM = rm -f
     EXT =
 endif
