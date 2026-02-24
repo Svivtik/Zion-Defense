@@ -1,6 +1,6 @@
 NAME = geometry_tower
 CC = clang
-RAYLIB_PATH = resources/libs/raylib
+RAYLIB_PATH = resource/libs/raylib
 CFLAGS = -std=c11 -Wall -Wextra -I$(RAYLIB_PATH)
 
 
@@ -21,8 +21,8 @@ TARGET = $(NAME)$(EXT)
 
 all: $(TARGET)
 
-$(TARGET): main.c
-	$(CC) $(CFLAGS) main.c -o $(TARGET) $(LDFLAGS)
+$(TARGET): src/main.c
+	$(CC) $(CFLAGS) src/main.c -o $(TARGET) $(LDFLAGS)
 
 clean:
 	$(RM) $(TARGET)
