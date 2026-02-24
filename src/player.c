@@ -13,16 +13,20 @@ void InitPlayer(Player *player, int screenWidth, int screenHeight) {
     player->shotgunTimer = 0.0f;
     player->hasOrbital = false;
     player->orbitalAngle = 0.0f;
-    player->orbitalRadius = 80.0f;
+    player->orbitalRadius = 110.0f;
     player->orbitalDamage = 5;
     player->maxHealth = 100;
     player->health = 100;
     player->exp = 0;
     player->expToNextLevel = 30;
     player->level = 1;
+    player->texture = LoadTexture("resource/img/gun1.png");
+    player->angle = -90.0f;
+    player->autoRotationSpeed = 7.5f;
 }
 
 void UpdatePlayer(Player *player, float dt) {
+
     // 1. Поиск ближайшей цели (Авто-прицеливание)
     float minDistance = 99999.0f;
     int targetIndex = -1;
@@ -32,6 +36,26 @@ void UpdatePlayer(Player *player, float dt) {
             if (dist < minDistance) { minDistance = dist; targetIndex = i; }
         }
     }
+
+    // 1.1. Rotation of the turret (to the target)
+    Vector2 target;
+    if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
+        target = GetMousePosition();
+    } else if (targetIndex != -1) {
+        target = enemies[targetIndex].pos;
+    }
+
+    Vector2 direction;
+    direction.x = target.x - player->pos.x;
+    direction.y = target.y - player->pos.y;
+    float targetAngle = atan2f(direction.y, direction.x) * RAD2DEG;
+    if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
+        player->angle = targetAngle;
+    } else {
+        player->angle += (targetAngle - player->angle) * player->autoRotationSpeed * GetFrameTime();
+    }
+
+    
 
     // 2. Направление стрельбы (Мышь или Авто)
     Vector2 aimDir = {0};
@@ -65,14 +89,24 @@ void UpdatePlayer(Player *player, float dt) {
 
     // 5. Обновление орбитального клинка
     if (player->hasOrbital) {
-        player->orbitalAngle += 3.0f * dt;
+        player->orbitalAngle += 5.0f * dt;
     }
 }
 
 void DrawPlayer(Player *player) {
-    // Башня
-    DrawCircleV(player->pos, player->radius, WHITE);
-    DrawCircleV(player->pos, player->radius * 0.8f, DARKGRAY);
+    // Башня (default)
+    // DrawCircleV(player->pos, player->radius, WHITE);
+    // DrawCircleV(player->pos, player->radius * 0.8f, DARKGRAY);
+
+    // Turret
+    DrawTexturePro(
+        player->texture,
+        (Rectangle){0, 0, player->texture.width, player->texture.height},
+        (Rectangle){player->pos.x, player->pos.y, 64, 112},
+        (Vector2){32, 32},
+        (player->angle - 90.0f),
+        WHITE
+    );
     
     // Лазерный прицел
     if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {

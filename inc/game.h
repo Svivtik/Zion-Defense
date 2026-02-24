@@ -28,6 +28,9 @@ typedef struct Player {
     int exp;
     int expToNextLevel;
     int level;
+    Texture2D texture;
+    float angle;
+    float autoRotationSpeed;
 } Player;
 
 typedef struct Enemy { Vector2 pos; float radius; float speed; int health; int damage; bool active; } Enemy;

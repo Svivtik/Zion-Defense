@@ -81,6 +81,8 @@ int main(void) {
         EndDrawing();
     }
 
+    UnloadTexture(player.texture);
+
     CloseWindow();
     return 0;
 }
