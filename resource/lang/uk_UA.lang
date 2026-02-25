@@ -1,2 +1,2 @@
-hello=Привіт!
-bye=Бу!
+hello:string=Привіт!\n
+bye:string=Бу!
