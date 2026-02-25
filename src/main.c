@@ -46,11 +46,24 @@ int main(void) {
           spawnPos.y = GetRandomValue(-100, screenHeight + 100);
         }
 
-        SpawnEnemy(spawnPos, 20 + (player.level * 5),
-                   80.0f + (player.level * 2), 10);
+        //change:new enemy types
+        EnemyType type;
+        int roll = GetRandomValue(0, 100);
+
+        if (roll < 40)
+            type = ENEMY_Circle_1class;
+        else if (roll < 65)
+            type = ENEMY_Square_1class;
+        else if (roll < 80)
+            type = ENEMY_Circle_2class;
+        else if (roll < 95)
+            type = ENEMY_Square_2class;
+        else
+            type = ENEMY_Triangle;
+        SpawnEnemy(spawnPos, type);
+
         spawnTimer = 0.0f;
-        if (spawnRate > 0.15f)
-          spawnRate -= 0.01f;
+        if (spawnRate > 0.15f) spawnRate -= 0.01f; 
       }
 
       UpdatePlayer(&player, dt);

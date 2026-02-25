@@ -43,17 +43,29 @@ typedef struct Player {
   bool hasUpgrade[32];
   int upgradesCollected;
 } Player;
+//new
+typedef enum EnemyType {
+    ENEMY_Square_1class,
+    ENEMY_Circle_1class,
+    ENEMY_Square_2class,
+    ENEMY_Circle_2class,
+    ENEMY_Triangle,
+} EnemyType;
+typedef struct Enemy { 
+    Vector2 pos; 
+    float radius; 
+    float speed; 
+    int health; 
+    int damage; 
+    bool active;
+    float baseSpeed;
+    float slowTimer;
+    EnemyType type;
 
-typedef struct Enemy {
-  Vector2 pos;
-  float radius;
-  float speed;
-  float baseSpeed;
-  int health;
-  int damage;
-  bool active;
-  float slowTimer;
+    float spawnTimer;
+    bool isSpawning;
 } Enemy;
+
 typedef struct Bullet {
   Vector2 pos;
   Vector2 dir;

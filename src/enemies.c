@@ -3,49 +3,217 @@
 #include <math.h>
 
 void InitEnemies(void) {
-  for (int i = 0; i < MAX_ENEMIES; i++)
-    enemies[i].active = false;
+    for (int i = 0; i < MAX_ENEMIES; i++) enemies[i].active = false;
 }
+//new
+void SpawnEnemy(Vector2 pos, EnemyType type)
+{
+    for (int i = 0; i < MAX_ENEMIES; i++) {
+        if (!enemies[i].active) {
 
-void SpawnEnemy(Vector2 pos, int health, float speed, int damage) {
-  for (int i = 0; i < MAX_ENEMIES; i++) {
-    if (!enemies[i].active) {
-      enemies[i] =
-          (Enemy){pos, 12.0f, speed, speed, health, damage, true, 0.0f};
-      break;
+            enemies[i].pos = pos;
+            enemies[i].type = type;
+            enemies[i].active = true;
+            enemies[i].radius = 12.0f;
+
+            switch (type) {
+
+                case ENEMY_Circle_1class:
+                    enemies[i].health = 23;
+                    enemies[i].speed  = 50.0f;
+                    enemies[i].damage = 10;
+                    enemies[i].isSpawning = false;
+                    break;
+
+                case ENEMY_Square_1class:
+                    enemies[i].health = 43;
+                    enemies[i].speed  = 45.0f;
+                    enemies[i].damage = 15;
+                    enemies[i].isSpawning = false;
+                    break;
+
+                case ENEMY_Circle_2class:
+                    enemies[i].health = 50;
+                    enemies[i].speed  = 70.0f;
+                    enemies[i].damage = 18;
+                    enemies[i].isSpawning = false;
+                    break;
+
+                case ENEMY_Square_2class:
+                    enemies[i].health = 80;
+                    enemies[i].speed  = 45.0f;
+                    enemies[i].damage = 22;
+                    enemies[i].radius = 16.0f;
+                    enemies[i].isSpawning = false;
+                    break;
+
+                case ENEMY_Triangle:
+                    enemies[i].health = 13;
+                    enemies[i].speed  = 95.0f;
+                    enemies[i].damage = 20;
+                    enemies[i].isSpawning = true;
+                    break;
+            }
+
+            enemies[i].baseSpeed = enemies[i].speed;
+            enemies[i].slowTimer = 0.0f;
+            enemies[i].spawnTimer = 0.0f;
+
+            break;
+        }
     }
-  }
 }
 
 void UpdateEnemies(Player *player, float dt) {
+    for (int i = 0; i < MAX_ENEMIES; i++) {
+        if (enemies[i].active) {
 
-  for (int i = 0; i < MAX_ENEMIES; i++) {
-    if (enemies[i].active) {
-      // Движение к игроку
-      Vector2 dir =
-          Vector2Normalize(Vector2Subtract(player->pos, enemies[i].pos));
-      enemies[i].pos =
-          Vector2Add(enemies[i].pos, Vector2Scale(dir, enemies[i].speed * dt));
+            // Обработка замедления
+            if (enemies[i].slowTimer > 0.0f) {
+                enemies[i].slowTimer -= dt;
+                if (enemies[i].slowTimer <= 0.0f) {
+                    enemies[i].speed = enemies[i].baseSpeed;
+                }
+            }
 
-      // Урон по башне
-      if (CheckCollisionCircles(enemies[i].pos, enemies[i].radius, player->pos,
-                                player->radius)) {
-        player->health -= enemies[i].damage;
-        enemies[i].active = false;
-        if (player->health <= 0)
-          currentState = GAME_OVER;
-      }
+            // Движение к игроку
+            if (enemies[i].type == ENEMY_Triangle) {
+
+                if (enemies[i].isSpawning) {
+                    enemies[i].spawnTimer += dt;
+
+                    if (enemies[i].spawnTimer >= 1.0f) {
+                        enemies[i].isSpawning = false;
+                        enemies[i].speed = enemies[i].baseSpeed * 2.0f;
+                    }
+                }
+                else {
+                    Vector2 dir = Vector2Normalize(Vector2Subtract(player->pos, enemies[i].pos));
+                    enemies[i].pos = Vector2Add(enemies[i].pos, Vector2Scale(dir, enemies[i].speed * dt));
+                }
+            } 
+            else {
+                Vector2 dir = Vector2Normalize(Vector2Subtract(player->pos, enemies[i].pos));
+                enemies[i].pos = Vector2Add(enemies[i].pos, Vector2Scale(dir, enemies[i].speed * dt));
+            }
+
+            // Отталкивание между врагами
+            for (int j = i + 1; j < MAX_ENEMIES; j++) {
+                if (!enemies[j].active) continue;
+
+                Vector2 diff = Vector2Subtract(enemies[i].pos, enemies[j].pos);
+                float dist = Vector2Length(diff);
+                float minDist = enemies[i].radius + enemies[j].radius;
+
+                if (dist > 0 && dist < minDist) {
+
+                    Vector2 pushDir = Vector2Normalize(diff);
+                    float overlap = (minDist - dist) * 0.5f;
+
+                    enemies[i].pos = Vector2Add(enemies[i].pos, Vector2Scale(pushDir, overlap));
+                    enemies[j].pos = Vector2Subtract(enemies[j].pos, Vector2Scale(pushDir, overlap));
+                }
+            }
+
+            // Урон по башне
+            if (CheckCollisionCircles(enemies[i].pos, enemies[i].radius, player->pos, player->radius)) {
+                player->health -= enemies[i].damage;
+                enemies[i].active = false; 
+                if (player->health <= 0) currentState = GAME_OVER;
+            }
+        }
     }
-  }
 }
 
 void DrawEnemies(void) {
-  for (int i = 0; i < MAX_ENEMIES; i++) {
-    if (enemies[i].active) {
-      DrawRectangleV((Vector2){enemies[i].pos.x - 10, enemies[i].pos.y - 10},
-                     (Vector2){20, 20}, PURPLE);
-      DrawRectangleLines(enemies[i].pos.x - 10, enemies[i].pos.y - 10, 20, 20,
-                         PINK);
+
+    float t = GetTime();
+
+    for (int i = 0; i < MAX_ENEMIES; i++) {
+
+        if (!enemies[i].active) continue;
+
+        switch (enemies[i].type) {
+
+            case ENEMY_Circle_1class:
+                DrawCircleV(enemies[i].pos, enemies[i].radius, (Color){80, 160, 255, 255});
+                break;
+
+            case ENEMY_Square_1class:
+                DrawRectangleV(
+                    (Vector2){
+                        enemies[i].pos.x - enemies[i].radius,
+                        enemies[i].pos.y - enemies[i].radius
+                    },
+                    (Vector2){
+                        enemies[i].radius * 2,
+                        enemies[i].radius * 2
+                    },
+                    (Color){255, 150, 70, 255}
+                );
+                break;
+
+            case ENEMY_Circle_2class: {
+                float pulse = 3.0f + sinf(t * 4.0f) * 2.0f;
+
+                DrawCircleLines(enemies[i].pos.x,
+                                enemies[i].pos.y,
+                                enemies[i].radius + pulse,
+                                (Color){200, 0, 255, 120});
+
+                DrawCircleLines(enemies[i].pos.x,
+                                enemies[i].pos.y,
+                                enemies[i].radius,
+                                (Color){255, 0, 255, 255});
+                break;
+            }
+
+            case ENEMY_Square_2class: {
+                float pulse = 3.0f + sinf(t * 4.5f) * 2.0f;
+
+                DrawRectangleLines(
+                    enemies[i].pos.x - enemies[i].radius - pulse/2,
+                    enemies[i].pos.y - enemies[i].radius - pulse/2,
+                    enemies[i].radius * 2 + pulse,
+                    enemies[i].radius * 2 + pulse,
+                    (Color){255, 0, 200, 120}
+                );
+
+                DrawRectangleLines(
+                    enemies[i].pos.x - enemies[i].radius,
+                    enemies[i].pos.y - enemies[i].radius,
+                    enemies[i].radius * 2,
+                    enemies[i].radius * 2,
+                    (Color){255, 0, 255, 255}
+                );
+                break;
+            }
+
+            case ENEMY_Triangle: {
+                float blink = fabs(sinf(t * 6.0f));
+
+                Color triColor = (Color){
+                    255,
+                    (unsigned char)(30 + blink * 60),
+                    (unsigned char)(30 + blink * 60),
+                    255
+                };
+
+                DrawTriangle(
+                    (Vector2){ enemies[i].pos.x,
+                               enemies[i].pos.y - enemies[i].radius * 1.6f },
+
+                    (Vector2){ enemies[i].pos.x - enemies[i].radius,
+                               enemies[i].pos.y + enemies[i].radius },
+
+                    (Vector2){ enemies[i].pos.x + enemies[i].radius,
+                               enemies[i].pos.y + enemies[i].radius },
+
+                    triColor
+                );
+
+                break;
+            }
+        }
     }
-  }
 }
