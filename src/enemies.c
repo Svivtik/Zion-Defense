@@ -2,12 +2,14 @@
 #include "gems.h"
 #include <math.h>
 
-void InitEnemies(void) {
+void InitEnemies(Game *game) {
+  Enemy *enemies = game->enemies;
   for (int i = 0; i < MAX_ENEMIES; i++)
     enemies[i].active = false;
 }
 
-void SpawnEnemy(Vector2 pos, int health, float speed, int damage) {
+void SpawnEnemy(Vector2 pos, int health, float speed, int damage, Game *game) {
+  Enemy *enemies = game->enemies;
   for (int i = 0; i < MAX_ENEMIES; i++) {
     if (!enemies[i].active) {
       enemies[i] =
@@ -17,8 +19,9 @@ void SpawnEnemy(Vector2 pos, int health, float speed, int damage) {
   }
 }
 
-void UpdateEnemies(Player *player, float dt) {
-
+void UpdateEnemies(Game *game, float dt) {
+  Enemy *enemies = game->enemies;
+  Player *player = &game->player;
   for (int i = 0; i < MAX_ENEMIES; i++) {
     if (enemies[i].active) {
       // Движение к игроку
@@ -33,13 +36,14 @@ void UpdateEnemies(Player *player, float dt) {
         player->health -= enemies[i].damage;
         enemies[i].active = false;
         if (player->health <= 0)
-          currentState = GAME_OVER;
+          game->currentState = GAME_OVER;
       }
     }
   }
 }
 
-void DrawEnemies(void) {
+void DrawEnemies(Game *game) {
+  Enemy *enemies = game->enemies;
   for (int i = 0; i < MAX_ENEMIES; i++) {
     if (enemies[i].active) {
       DrawRectangleV((Vector2){enemies[i].pos.x - 10, enemies[i].pos.y - 10},

@@ -14,7 +14,7 @@ void InitPlayer(Player *player, int screenWidth, int screenHeight) {
   player->maxHealth = 100;
   player->health = 100;
   player->exp = 0;
-  player->expToNextLevel = 30;
+  player->expToNextLevel = 100;
   player->level = 1;
   player->texture = LoadTexture("resource/img/gun1.png");
   player->angle = -90.0f;
@@ -39,14 +39,14 @@ void InitPlayer(Player *player, int screenWidth, int screenHeight) {
   }
 }
 
-void UpdatePlayer(Player *player, float dt) {
-
-  // Поиск ближайшей цели (авто-аим)
-  float minDistance = player->autoRange;
+void UpdatePlayer(Game *game, float dt) {
+  Player *player = &game->player;
+  Enemy *enemies = game->enemies;
+  float minDistance = game->player.autoRange;
   int targetIndex = -1;
   for (int i = 0; i < MAX_ENEMIES; i++) {
-    if (enemies[i].active) {
-      float dist = Vector2Distance(player->pos, enemies[i].pos);
+    if (game->enemies[i].active) {
+      float dist = Vector2Distance(game->player.pos, game->enemies[i].pos);
       if (dist < minDistance) {
         minDistance = dist;
         targetIndex = i;
@@ -69,8 +69,7 @@ void UpdatePlayer(Player *player, float dt) {
   if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
     player->angle = targetAngle;
   } else {
-    player->angle += (targetAngle - player->angle) * player->autoRotationSpeed *
-                     GetFrameTime();
+    player->angle += (targetAngle - player->angle) * player->autoRotationSpeed * GetFrameTime();
   }
 
   // Направление стрельбы
@@ -93,19 +92,19 @@ void UpdatePlayer(Player *player, float dt) {
   player->shootTimer += dt;
   if (shouldShoot && player->shootTimer >= player->shootCooldown) {
     if (player->hasTripleShot) {
-      ShootBullet(player, player->pos, aimDir, currentRange, player->baseDamage,
+      ShootBullet(game, player->pos, aimDir, currentRange, player->baseDamage,
                   YELLOW);
-      ShootBullet(player, player->pos, Vector2Rotate(aimDir, -0.2f),
+      ShootBullet(game, player->pos, Vector2Rotate(aimDir, -0.2f),
                   currentRange, player->baseDamage, YELLOW);
-      ShootBullet(player, player->pos, Vector2Rotate(aimDir, 0.2f),
+      ShootBullet(game, player->pos, Vector2Rotate(aimDir, 0.2f),
                   currentRange, player->baseDamage, YELLOW);
     } else if (player->hasDoubleShot) {
-      ShootBullet(player, player->pos, Vector2Rotate(aimDir, -0.1f),
+      ShootBullet(game, player->pos, Vector2Rotate(aimDir, -0.1f),
                   currentRange, player->baseDamage, YELLOW);
-      ShootBullet(player, player->pos, Vector2Rotate(aimDir, 0.1f),
+      ShootBullet(game, player->pos, Vector2Rotate(aimDir, 0.1f),
                   currentRange, player->baseDamage, YELLOW);
     } else {
-      ShootBullet(player, player->pos, aimDir, currentRange, player->baseDamage,
+      ShootBullet(game, player->pos, aimDir, currentRange, player->baseDamage,
                   YELLOW);
     }
     player->shootTimer = 0.0f;
@@ -132,7 +131,8 @@ void UpdatePlayer(Player *player, float dt) {
   }
 }
 
-void DrawPlayer(Player *player) {
+void DrawPlayer(Game *game) {
+  Player *player = &game->player;
   DrawCircleV(player->pos, player->radius, DARKGRAY);
   DrawCircleV(player->pos, player->radius * 0.95f, BLACK);
   // Башня
@@ -157,7 +157,9 @@ void DrawPlayer(Player *player) {
   }
 }
 
-void DrawPlayerUI(Player *player) {
+void DrawPlayerUI(Game *game) {
+  Player *player = &game->player;
+
   // Здоровье
   DrawRectangle(20, 20, 200, 20, RED);
   DrawRectangle(20, 20,
@@ -167,7 +169,7 @@ void DrawPlayerUI(Player *player) {
            16, WHITE);
 
   // Опыт
-  if (GetAvailableUpgradesCount(player) == 0) {
+  if (GetAvailableUpgradesCount(game) == 0) {
     DrawRectangle(20, 50, 200, 20, SKYBLUE);
     DrawText("MAX", 25, 52, 16, WHITE);
     DrawText("LVL: MAX", 230, 50, 20, SKYBLUE);
@@ -182,7 +184,7 @@ void DrawPlayerUI(Player *player) {
   }
 
   // Статистика (для дебаг режима)
-  if (debug_mode) {
+  if (game->debug_mode) {
     int startX = 350;
     int startY = 20;
 

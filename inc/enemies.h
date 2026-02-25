@@ -1,7 +1,7 @@
 #pragma once
 #include "game.h"
 
-void InitEnemies(void);
-void SpawnEnemy(Vector2 pos, int health, float speed, int damage);
-void UpdateEnemies(Player *player, float dt);
-void DrawEnemies(void);
+void InitEnemies(Game *game);
+void SpawnEnemy(Vector2 pos, int health, float speed, int damage, Game *game);
+void UpdateEnemies(Game *game, float dt);
+void DrawEnemies(Game *game);

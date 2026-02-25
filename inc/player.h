@@ -2,6 +2,6 @@
 #include "game.h"
 
 void InitPlayer(Player *player, int screenWidth, int screenHeight);
-void UpdatePlayer(Player *player, float dt);
-void DrawPlayer(Player *player);
-void DrawPlayerUI(Player *player);
+void UpdatePlayer(Game *game, float dt);
+void DrawPlayer(Game *game);
+void DrawPlayerUI(Game *game);

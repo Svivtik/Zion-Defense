@@ -7,77 +7,110 @@
 #define MAX_BULLETS 1000
 #define MAX_GEMS 1000
 #define TOTAL_UPGRADES 13
+#define UPGRADE_POOL 13
+#define UPGRADE_SLOTS 3
 
 typedef enum GameState { PLAYING, UPGRADE, GAME_OVER } GameState;
 
 typedef struct Player {
-  Vector2 pos;
-  float radius;
-  float shootTimer;
-  float shootCooldown;
-  int baseDamage;
-  int initialDamage;
+    Vector2 pos;
+    float radius;
+    float shootTimer;
+    float shootCooldown;
+    int baseDamage;
+    int initialDamage;
 
-  int health;
-  int maxHealth;
-  int exp;
-  int expToNextLevel;
-  int level;
-  Texture2D texture;
-  float angle;
-  float autoRotationSpeed;
-  bool hasPierce;
-  bool hasDoubleShot;
-  bool hasSlow;
-  float hpRegen;
-  float regenTimer;
-  bool hasTripleShot;
-  float xpMultiplier;
-  float xpBoostTimer;
-  float autoRange;
-  float manualRange;
-  float baseAutoRange;
-  float baseManualRange;
-  bool hasRange25;
-  bool hasRange50;
-  bool hasUpgrade[32];
-  int upgradesCollected;
+    int health;
+    int maxHealth;
+    int exp;
+    int expToNextLevel;
+    int level;
+    Texture2D texture;
+    float angle;
+    float autoRotationSpeed;
+    bool hasPierce;
+    bool hasDoubleShot;
+    bool hasSlow;
+    float hpRegen;
+    float regenTimer;
+    bool hasTripleShot;
+    float xpMultiplier;
+    float xpBoostTimer;
+    float autoRange;
+    float manualRange;
+    float baseAutoRange;
+    float baseManualRange;
+    bool hasRange25;
+    bool hasRange50;
+    bool hasUpgrade[32];
+    int upgradesCollected;
 } Player;
 
 typedef struct Enemy {
-  Vector2 pos;
-  float radius;
-  float speed;
-  float baseSpeed;
-  int health;
-  int damage;
-  bool active;
-  float slowTimer;
+    Vector2 pos;
+    float radius;
+    float speed;
+    float baseSpeed;
+    int health;
+    int damage;
+    bool active;
+    float slowTimer;
 } Enemy;
 typedef struct Bullet {
-  Vector2 pos;
-  Vector2 dir;
-  float speed;
-  float radius;
-  int damage;
-  Color color;
-  bool active;
-  bool pierce;
-  bool slow;
-  int hitCount;
-  Vector2 startPos;
-  float maxDist;
+    Vector2 pos;
+    Vector2 dir;
+    float speed;
+    float radius;
+    int damage;
+    Color color;
+    bool active;
+    bool pierce;
+    bool slow;
+    int hitCount;
+    Vector2 startPos;
+    float maxDist;
 } Bullet;
 typedef struct Gem {
-  Vector2 pos;
-  int value;
-  float radius;
-  bool active;
+    Vector2 pos;
+    int value;
+    float radius;
+    bool active;
 } Gem;
 
-// Экстерны (глобальные массивы). Сама память будет выделена в main.c
-extern Enemy enemies[MAX_ENEMIES];
-extern Bullet bullets[MAX_BULLETS];
-extern Gem gems[MAX_GEMS];
-extern GameState currentState;
-extern bool debug_mode;
+// СИСТЕМА КАРТОЧЕК УЛУЧШЕНИЙ
+
+typedef enum {
+  UP_DMG = 0,
+  UP_FIRERATE,
+  UP_RANGE_25,
+  UP_RANGE_50,
+  UP_BULLETSPD,
+  UP_MAXHP,
+  UP_HEAL,
+  UP_PIERCE,
+  UP_DOUBLESHOT,
+  UP_SLOW,
+  UP_REGEN,
+  UP_TRIPLESHOT,
+  UP_XPBOOST
+} UpgradeID;
+
+typedef struct {
+  UpgradeID id;
+  const char *name;
+  const char *desc;
+  Color col;
+} UpgradeDef;
+
+typedef struct Game {
+    Player player;
+    Enemy enemies[MAX_ENEMIES];
+    Bullet bullets[MAX_BULLETS];
+    Gem gems[MAX_GEMS];
+
+    GameState currentState;
+    bool debug_mode;
+    UpgradeDef upgrades[UPGRADE_POOL];
+    UpgradeID currentCards[UPGRADE_SLOTS];
+} Game;
+

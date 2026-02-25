@@ -1,31 +1,25 @@
 #include "upgrades.h"
 #include <math.h>
 
-UpgradeID currentCards[UPGRADE_SLOTS];
+void InitUpgrades(Game *game) {
+  game->upgrades[0] = (UpgradeDef){UP_DMG, "Power Core", "+30% Damage", {255, 100, 60, 255}};
+  game->upgrades[1] = (UpgradeDef){UP_FIRERATE, "Rapid Charge", "+30% Fire Rate", {255, 210, 60, 255}};
+  game->upgrades[2] = (UpgradeDef){UP_RANGE_25, "Long Reach", "+25% Range", {80, 200, 255, 255}};
+  game->upgrades[3] = (UpgradeDef){UP_RANGE_50, "Sniper Scope", "+50% Range", {100, 180, 255, 255}};
+  game->upgrades[4] = (UpgradeDef){UP_BULLETSPD, "Velocity Amp", "+35% Bullet Speed", {140, 255, 140, 255}};
+  game->upgrades[5] = (UpgradeDef){UP_MAXHP, "Reinforced Hull", "+80 Max HP", {80, 180, 80, 255}};
+  game->upgrades[6] = (UpgradeDef){UP_HEAL, "Emergency Repair", "Restore 60 HP", {60, 220, 120, 255}};
+  game->upgrades[7] = (UpgradeDef){UP_PIERCE, "Drill Shot", "Bullets pierce", {255, 120, 255, 255}};
+  game->upgrades[8] = (UpgradeDef){UP_DOUBLESHOT, "Double Barrel", "2 bullets (-20% dmg)", {200, 100, 255, 255}};
+  game->upgrades[9] = (UpgradeDef){UP_SLOW, "Cryo Round", "Slow enemies", {100, 200, 255, 255}};
+  game->upgrades[10] = (UpgradeDef){UP_REGEN, "Bio Reactor", "+3 HP/sec", {80, 255, 160, 255}};
+  game->upgrades[11] = (UpgradeDef){UP_TRIPLESHOT, "Triple Barrel", "3 bullets (-30% dmg)", {255, 200, 80, 255}};
+  game->upgrades[12] = (UpgradeDef){UP_XPBOOST, "Data Absorb", "2x XP (1 min)", {200, 200, 60, 255}};
+}
 
-const UpgradeDef UPGRADES[UPGRADE_POOL] = {
-    {UP_DMG, "Power Core", "+30% Damage", {255, 100, 60, 255}},
-    {UP_FIRERATE, "Rapid Charge", "+30% Fire Rate", {255, 210, 60, 255}},
-    {UP_RANGE_25, "Long Reach", "+25% Range", {80, 200, 255, 255}},
-    {UP_RANGE_50, "Sniper Scope", "+50% Range", {100, 180, 255, 255}},
-    {UP_BULLETSPD, "Velocity Amp", "+35% Bullet Speed", {140, 255, 140, 255}},
-    {UP_MAXHP, "Reinforced Hull", "+80 Max HP", {80, 180, 80, 255}},
-    {UP_HEAL, "Emergency Repair", "Restore 60 HP", {60, 220, 120, 255}},
-    {UP_PIERCE, "Drill Shot", "Bullets pierce", {255, 120, 255, 255}},
-    {UP_DOUBLESHOT,
-     "Double Barrel",
-     "2 bullets (-20% dmg)",
-     {200, 100, 255, 255}},
-    {UP_SLOW, "Cryo Round", "Slow enemies", {100, 200, 255, 255}},
-    {UP_REGEN, "Bio Reactor", "+3 HP/sec", {80, 255, 160, 255}},
-    {UP_TRIPLESHOT,
-     "Triple Barrel",
-     "3 bullets (-30% dmg)",
-     {255, 200, 80, 255}},
-    {UP_XPBOOST, "Data Absorb", "2x XP (1 min)", {200, 200, 60, 255}},
-};
-
-int GetAvailableUpgradesCount(Player *p) {
+int GetAvailableUpgradesCount(Game *game) {
+  Player *p = &game->player;
+  UpgradeDef *UPGRADES = game->upgrades;
   int count = 0;
   for (int i = 0; i < UPGRADE_POOL; i++) {
     if (p->hasUpgrade[UPGRADES[i].id])
@@ -43,7 +37,10 @@ int GetAvailableUpgradesCount(Player *p) {
   return count;
 }
 
-void RollUpgrades(Player *p) {
+void RollUpgrades(Game *game) {
+  Player *p = &game->player;
+  UpgradeDef *UPGRADES = game->upgrades;
+  UpgradeID *currentCards = game->currentCards;
   int pool[UPGRADE_POOL];
   int poolSize = 0;
 
@@ -77,7 +74,8 @@ void RollUpgrades(Player *p) {
   }
 }
 
-void ApplyUpgrade(Player *p, UpgradeID id) {
+void ApplyUpgrade(Game *game, UpgradeID id) {
+  Player *p = &game->player;
   p->hasUpgrade[id] = true;
   p->upgradesCollected++;
   switch (id) {
@@ -143,7 +141,9 @@ void ApplyUpgrade(Player *p, UpgradeID id) {
   }
 }
 
-void UpdateUpgradesMenu(Player *p, int *gameState) {
+void UpdateUpgradesMenu(Game *game) {
+  UpgradeID *currentCards = game->currentCards;
+  
   int screenW = GetScreenWidth();
   int screenH = GetScreenHeight();
 
@@ -173,14 +173,17 @@ void UpdateUpgradesMenu(Player *p, int *gameState) {
 
     if (CheckCollisionPointRec(mouse, cardRec) &&
         IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-      ApplyUpgrade(p, currentCards[i]);
-      *gameState = PLAYING;
+      ApplyUpgrade(game, currentCards[i]);
+      game->currentState = PLAYING;
     }
     drawn++;
   }
 }
 
-void DrawUpgradesMenu(int screenW, int screenH) {
+void DrawUpgradesMenu(Game *game, int screenW, int screenH) {
+  UpgradeDef *UPGRADES = game->upgrades;
+  UpgradeID *currentCards = game->currentCards;
+
   DrawRectangle(0, 0, screenW, screenH, Fade(BLACK, 0.75f));
 
   DrawText("LEVEL UP!", screenW / 2 - MeasureText("LEVEL UP!", 40) / 2, 150, 40,
