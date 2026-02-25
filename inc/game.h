@@ -6,39 +6,78 @@
 #define MAX_ENEMIES 500
 #define MAX_BULLETS 1000
 #define MAX_GEMS 1000
+#define TOTAL_UPGRADES 13
 
 typedef enum GameState { PLAYING, UPGRADE, GAME_OVER } GameState;
-typedef enum UpgradeType { UPG_FIRE_RATE, UPG_DAMAGE, UPG_HEAL, UPG_SHOTGUN, UPG_ORBITAL } UpgradeType;
 
 typedef struct Player {
-    Vector2 pos;
-    float radius;
-    float shootTimer;
-    float shootCooldown;
-    int baseDamage;
-    bool hasShotgun;
-    float shotgunTimer;
-    float shotgunCooldown;
-    bool hasOrbital;
-    float orbitalAngle;
-    float orbitalRadius;
-    int orbitalDamage;
-    int health;
-    int maxHealth;
-    int exp;
-    int expToNextLevel;
-    int level;
-    Texture2D texture;
-    float angle;
-    float autoRotationSpeed;
+  Vector2 pos;
+  float radius;
+  float shootTimer;
+  float shootCooldown;
+  int baseDamage;
+  int initialDamage;
+
+  int health;
+  int maxHealth;
+  int exp;
+  int expToNextLevel;
+  int level;
+  Texture2D texture;
+  float angle;
+  float autoRotationSpeed;
+  bool hasPierce;
+  bool hasDoubleShot;
+  bool hasSlow;
+  float hpRegen;
+  float regenTimer;
+  bool hasTripleShot;
+  float xpMultiplier;
+  float xpBoostTimer;
+  float autoRange;
+  float manualRange;
+  float baseAutoRange;
+  float baseManualRange;
+  bool hasRange25;
+  bool hasRange50;
+  bool hasUpgrade[32];
+  int upgradesCollected;
 } Player;
 
-typedef struct Enemy { Vector2 pos; float radius; float speed; int health; int damage; bool active; } Enemy;
-typedef struct Bullet { Vector2 pos; Vector2 dir; float speed; float radius; int damage; Color color; bool active; } Bullet;
-typedef struct Gem { Vector2 pos; int value; float radius; bool active; } Gem;
+typedef struct Enemy {
+  Vector2 pos;
+  float radius;
+  float speed;
+  float baseSpeed;
+  int health;
+  int damage;
+  bool active;
+  float slowTimer;
+} Enemy;
+typedef struct Bullet {
+  Vector2 pos;
+  Vector2 dir;
+  float speed;
+  float radius;
+  int damage;
+  Color color;
+  bool active;
+  bool pierce;
+  bool slow;
+  int hitCount;
+  Vector2 startPos;
+  float maxDist;
+} Bullet;
+typedef struct Gem {
+  Vector2 pos;
+  int value;
+  float radius;
+  bool active;
+} Gem;
 
 // Экстерны (глобальные массивы). Сама память будет выделена в main.c
 extern Enemy enemies[MAX_ENEMIES];
 extern Bullet bullets[MAX_BULLETS];
 extern Gem gems[MAX_GEMS];
 extern GameState currentState;
+extern bool debug_mode;
