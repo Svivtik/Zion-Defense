@@ -4,7 +4,7 @@
 
 void InitPlayer(Player *player, int screenWidth, int screenHeight) {
     player->pos = (Vector2){ screenWidth / 2.0f, screenHeight / 2.0f };
-    player->radius = 20.0f;
+    player->radius = 30.0f;
     player->shootCooldown = 0.4f;
     player->shootTimer = 0.0f;
     player->baseDamage = 10;
@@ -95,19 +95,19 @@ void UpdatePlayer(Player *player, float dt) {
 
 void DrawPlayer(Player *player) {
     // Башня (default)
-    // DrawCircleV(player->pos, player->radius, WHITE);
-    // DrawCircleV(player->pos, player->radius * 0.8f, DARKGRAY);
+    DrawCircleV(player->pos, player->radius, DARKGRAY);
+    DrawCircleV(player->pos, player->radius * 0.95f, BLACK);
 
     // Turret
     DrawTexturePro(
         player->texture,
         (Rectangle){0, 0, player->texture.width, player->texture.height},
         (Rectangle){player->pos.x, player->pos.y, 64, 112},
-        (Vector2){32, 32},
+        (Vector2){32, 28},
         (player->angle - 90.0f),
         WHITE
     );
-    
+
     // Лазерный прицел
     if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
         DrawLineEx(player->pos, GetMousePosition(), 2.0f, Fade(RED, 0.5f));
