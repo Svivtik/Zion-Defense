@@ -30,17 +30,15 @@ void UpdateGems(Game *game, float dt) {
       if (Vector2Distance(player->pos, gems[i].pos) < player->radius + 10.0f) {
         gems[i].active = false;
 
-        if (GetAvailableUpgradesCount(game) > 0) {
-          player->exp += (int)(gems[i].value * player->xpMultiplier);
+        player->exp += (int)(gems[i].value * player->xpMultiplier);
 
-          // Проверка на Level Up
-          if (player->exp >= player->expToNextLevel) {
-            player->level++;
-            player->exp -= player->expToNextLevel;
-            player->expToNextLevel = (int)(player->expToNextLevel * 1.5f);
-            RollUpgrades(game);
-            game->currentState = UPGRADE;
-          }
+        // Проверка на Level Up
+        if (player->exp >= player->expToNextLevel) {
+          player->level++;
+          player->exp -= player->expToNextLevel;
+          player->expToNextLevel = (int)(player->expToNextLevel * 1.5f);
+          RollUpgrades(game);
+          game->currentState = UPGRADE;
         }
       }
     }

@@ -1,4 +1,5 @@
 #include "bullets.h"
+#include "database.h"
 #include "enemies.h"
 #include "game.h"
 #include "gems.h"
@@ -8,21 +9,21 @@
 #include <stdio.h>
 
 int main(void) {
-    Game game = {0};
-	  Player *player = &game.player;
-    game.currentState = PLAYING;
-    game.debug_mode = true;
-    const int screenWidth = 1280;
-    const int screenHeight = 720;
+  Game game = {0};
+  Player *player = &game.player;
+  game.currentState = PLAYING;
+  game.debug_mode = true;
+  const int screenWidth = 1280;
+  const int screenHeight = 720;
 
-    InitWindow(screenWidth, screenHeight, "Zion Defense");
-    SetTargetFPS(60);
+  InitWindow(screenWidth, screenHeight, "Zion Defense");
+  SetTargetFPS(60);
 
-    InitPlayer(player, screenWidth, screenHeight);
-    InitEnemies(&game);
-    InitBullets(&game);
-    InitGems(&game);
-    InitUpgrades(&game);
+  InitPlayer(player, screenWidth, screenHeight);
+  InitEnemies(&game);
+  InitBullets(&game);
+  InitGems(&game);
+  InitUpgrades(&game);
 
     //переменные для системы волн
     float spawnTimer = 0.0f;
@@ -37,25 +38,18 @@ int main(void) {
     float gameTime = 0.0f;
 
   // Баланс монет
-  int totalCoins = 0;
-  FILE *dbFile = fopen("resource/totalCoins.db", "r");
-  if (dbFile) {
-    fscanf(dbFile, "%d", &totalCoins);
-    fclose(dbFile);
-    TraceLog(LOG_INFO, "Coins database loaded. Current balance: %d",
-             totalCoins);
-  } else {
-    TraceLog(LOG_WARNING, "Database resource/totalCoins.db not found.");
-  }
+  int totalCoins = get_int("usermoney", 0);
+  int allTimeCoins = get_int("alltimeusermoney", 0);
+  TraceLog(LOG_INFO, "Coins database loaded. Current balance: %d. All-time: %d",
+           totalCoins, allTimeCoins);
 
   bool coinsAwarded = false;
 
-    while (!WindowShouldClose()) {
-        float dt = GetFrameTime();
+  while (!WindowShouldClose()) {
+    float dt = GetFrameTime();
 
-    // ОБНОВЛЕНИЕ
     if (game.currentState == PLAYING) {
-      // Сбрасываем флаг выдачи монет, когда начинается новая игра
+      // Скидаємо прапор видачі монет, коли починається нова гра
       coinsAwarded = false;
       gameTime += dt;
 
@@ -76,8 +70,9 @@ int main(void) {
 			    	spawnPos.y = GetRandomValue(-100, screenHeight + 100);
 		    	}
 
-		    	EnemyType type;
-		    	int roll = GetRandomValue(0, 100);
+        // change:new enemy types
+        EnemyType type;
+        int roll = GetRandomValue(0, 100);
 
 		  //НАСТРОЙКА ПО ВОЛНАМ
 
@@ -187,40 +182,37 @@ int main(void) {
 	    }
     }
 
-          UpdatePlayer(&game, dt);
-          UpdateBulletsAndCollisions(screenWidth, screenHeight, dt, &game);
-          UpdateEnemies(&game, dt);
-          UpdateGems(&game, dt);
-        } else if (game.currentState == UPGRADE) {
-          UpdateUpgradesMenu(&game);
-        } else if (game.currentState == GAME_OVER) {
-      // Система начисления монет после смерти
+      UpdatePlayer(&game, dt);
+      UpdateBulletsAndCollisions(screenWidth, screenHeight, dt, &game);
+      UpdateEnemies(&game, dt);
+      UpdateGems(&game, dt);
+    } else if (game.currentState == UPGRADE) {
+      UpdateUpgradesMenu(&game);
+    } else if (game.currentState == GAME_OVER) {
+      // Система нарахування монет після смерті
       if (!coinsAwarded) {
         int earnedCoins = (int)gameTime * 2;
         totalCoins += earnedCoins;
+        allTimeCoins += earnedCoins;
         coinsAwarded = true;
 
-        FILE *checkDb = fopen("resource/totalCoins.db", "r");
-        if (checkDb) {
-          fclose(checkDb);
-          FILE *dbSave = fopen("resource/totalCoins.db", "w");
-          if (dbSave) {
-            fprintf(dbSave, "%d", totalCoins);
-            fclose(dbSave);
-            TraceLog(LOG_INFO, "Coins saved to database successfully.");
-          }
+        bool success1 = (set_int("usermoney", totalCoins) == 0);
+        bool success2 = (set_int("alltimeusermoney", allTimeCoins) == 0);
+
+        if (success1 && success2) {
+          TraceLog(LOG_INFO, "Coins saved to database successfully.");
         } else {
-          TraceLog(LOG_WARNING, "Database for saving coin balance not found.");
+          TraceLog(LOG_WARNING, "Failed to save some coins to database.");
         }
 
-        TraceLog(LOG_INFO, "COINS EARNED: %d. TOTAL COINS: %d", earnedCoins,
-                 totalCoins);
+        TraceLog(LOG_INFO,
+                 "COINS EARNED: %d. TOTAL COINS: %d. ALL-TIME COINS: %d",
+                 earnedCoins, totalCoins, allTimeCoins);
       }
     }
 
-        // ОТРИСОВКА
-        BeginDrawing();
-        ClearBackground((Color){15, 15, 20, 255});
+    BeginDrawing();
+    ClearBackground((Color){15, 15, 20, 255});
 
         if (game.currentState == PLAYING || game.currentState == UPGRADE ||
             game.currentState == GAME_OVER) {
@@ -252,15 +244,15 @@ int main(void) {
       }
     }
 
-        if (game.currentState == UPGRADE)
-          DrawUpgradesMenu(&game, screenWidth, screenHeight);
+    if (game.currentState == UPGRADE)
+      DrawUpgradesMenu(&game, screenWidth, screenHeight);
 
-        if (game.currentState == GAME_OVER) {
-          DrawRectangle(0, 0, screenWidth, screenHeight, Fade(MAROON, 0.7f));
-          DrawText("GAME OVER", screenWidth / 2 - MeasureText("GAME OVER", 60) / 2,
-                 screenHeight / 2 - 30, 60, WHITE);
-    
-      // Подсчет времени
+    if (game.currentState == GAME_OVER) {
+      DrawRectangle(0, 0, screenWidth, screenHeight, Fade(MAROON, 0.7f));
+      DrawText("GAME OVER", screenWidth / 2 - MeasureText("GAME OVER", 60) / 2,
+               screenHeight / 2 - 30, 60, WHITE);
+
+      // Підрахунок часу після смерті
       int minutes = (int)gameTime / 60;
       int seconds = (int)gameTime % 60;
       const char *timeText =
@@ -269,13 +261,13 @@ int main(void) {
                screenHeight / 2 + 50, 30, WHITE);
     }
 
-        EndDrawing();
-    }
+    EndDrawing();
+  }
 
-    UnloadTexture(player->texture);
+  UnloadTexture(player->texture);
 
-    CloseWindow();
-    return 0;
+  CloseWindow();
+  return 0;
 }
 
 
