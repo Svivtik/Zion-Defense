@@ -64,6 +64,7 @@ typedef struct Enemy {
       float slowTimer;
     EnemyType type;
 
+    int xpDrop;//для начисления опыта 
     float spawnTimer;
     bool isSpawning;
 } Enemy;
