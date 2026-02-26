@@ -69,7 +69,8 @@ void UpdatePlayer(Game *game, float dt) {
   if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
     player->angle = targetAngle;
   } else {
-    player->angle += (targetAngle - player->angle) * player->autoRotationSpeed * GetFrameTime();
+    player->angle += (targetAngle - player->angle) * player->autoRotationSpeed *
+                     GetFrameTime();
   }
 
   // Направление стрельбы
@@ -85,7 +86,7 @@ void UpdatePlayer(Game *game, float dt) {
     aimDir = Vector2Normalize(
         Vector2Subtract(enemies[targetIndex].pos, player->pos));
     shouldShoot = true;
-    currentRange = player->autoRange;
+    currentRange = player->manualRange;
   }
 
   // Базовая стрельба
@@ -94,15 +95,15 @@ void UpdatePlayer(Game *game, float dt) {
     if (player->hasTripleShot) {
       ShootBullet(game, player->pos, aimDir, currentRange, player->baseDamage,
                   YELLOW);
-      ShootBullet(game, player->pos, Vector2Rotate(aimDir, -0.2f),
-                  currentRange, player->baseDamage, YELLOW);
-      ShootBullet(game, player->pos, Vector2Rotate(aimDir, 0.2f),
-                  currentRange, player->baseDamage, YELLOW);
+      ShootBullet(game, player->pos, Vector2Rotate(aimDir, -0.2f), currentRange,
+                  player->baseDamage, YELLOW);
+      ShootBullet(game, player->pos, Vector2Rotate(aimDir, 0.2f), currentRange,
+                  player->baseDamage, YELLOW);
     } else if (player->hasDoubleShot) {
-      ShootBullet(game, player->pos, Vector2Rotate(aimDir, -0.1f),
-                  currentRange, player->baseDamage, YELLOW);
-      ShootBullet(game, player->pos, Vector2Rotate(aimDir, 0.1f),
-                  currentRange, player->baseDamage, YELLOW);
+      ShootBullet(game, player->pos, Vector2Rotate(aimDir, -0.1f), currentRange,
+                  player->baseDamage, YELLOW);
+      ShootBullet(game, player->pos, Vector2Rotate(aimDir, 0.1f), currentRange,
+                  player->baseDamage, YELLOW);
     } else {
       ShootBullet(game, player->pos, aimDir, currentRange, player->baseDamage,
                   YELLOW);
@@ -143,12 +144,15 @@ void DrawPlayer(Game *game) {
       (player->angle - 90.0f), WHITE);
 
   // Дальность колец (авто-аим и ЛКМ)
+  DrawCircleLines(player->pos.x, player->pos.y, player->autoRange,
+                  Fade(GREEN, 0.15f));
+
   if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
     DrawCircleLines(player->pos.x, player->pos.y, player->manualRange,
                     Fade(GREEN, 0.3f));
   } else {
-    DrawCircleLines(player->pos.x, player->pos.y, player->autoRange,
-                    Fade(GREEN, 0.15f));
+    DrawCircleLines(player->pos.x, player->pos.y, player->manualRange,
+                    DARKGRAY);
   }
 
   // Лазерный прицел
@@ -169,19 +173,13 @@ void DrawPlayerUI(Game *game) {
            16, WHITE);
 
   // Опыт
-  if (GetAvailableUpgradesCount(game) == 0) {
-    DrawRectangle(20, 50, 200, 20, SKYBLUE);
-    DrawText("MAX", 25, 52, 16, WHITE);
-    DrawText("LVL: MAX", 230, 50, 20, SKYBLUE);
-  } else {
-    DrawRectangle(20, 50, 200, 20, DARKGRAY);
-    DrawRectangle(20, 50,
-                  (int)((player->exp / (float)player->expToNextLevel) * 200),
-                  20, SKYBLUE);
-    DrawText(TextFormat("XP: %d/%d", player->exp, player->expToNextLevel), 25,
-             52, 16, WHITE);
-    DrawText(TextFormat("LVL: %d", player->level), 230, 50, 20, SKYBLUE);
-  }
+  DrawRectangle(20, 50, 200, 20, DARKGRAY);
+  DrawRectangle(20, 50,
+                (int)((player->exp / (float)player->expToNextLevel) * 200), 20,
+                SKYBLUE);
+  DrawText(TextFormat("XP: %d/%d", player->exp, player->expToNextLevel), 25, 52,
+           16, WHITE);
+  DrawText(TextFormat("LVL: %d", player->level), 230, 50, 20, SKYBLUE);
 
   // Статистика (для дебаг режима)
   if (game->debug_mode) {

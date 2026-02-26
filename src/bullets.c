@@ -7,22 +7,23 @@ void InitBullets(Game *game) {
     bullets[i].active = false;
 }
 
-void ShootBullet(Game *game, Vector2 pos, Vector2 dir, float maxDist, int damage,
-                 Color color) {
+void ShootBullet(Game *game, Vector2 pos, Vector2 dir, float maxDist,
+                 int damage, Color color) {
   Player *p = &game->player;
   Bullet *bullets = game->bullets;
   for (int i = 0; i < MAX_BULLETS; i++) {
     if (!bullets[i].active) {
       bullets[i] = (Bullet){
           pos,   dir,    600.0f,       5.0f,       damage,
-          color, true,   p->hasPierce, p->hasSlow, p->hasPierce ? 3 : 1,
+          color, true,   p->hasPierce, p->hasSlow, p->hasPierce ? 2 : 1,
           pos,   maxDist};
       break;
     }
   }
 }
 
-void UpdateBulletsAndCollisions(int screenW, int screenH, float dt, Game *game) {
+void UpdateBulletsAndCollisions(int screenW, int screenH, float dt,
+                                Game *game) {
   Bullet *bullets = game->bullets;
   Enemy *enemies = game->enemies;
   for (int b = 0; b < MAX_BULLETS; b++) {

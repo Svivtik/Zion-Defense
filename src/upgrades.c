@@ -2,19 +2,36 @@
 #include <math.h>
 
 void InitUpgrades(Game *game) {
-  game->upgrades[0] = (UpgradeDef){UP_DMG, "Power Core", "+30% Damage", {255, 100, 60, 255}};
-  game->upgrades[1] = (UpgradeDef){UP_FIRERATE, "Rapid Charge", "+30% Fire Rate", {255, 210, 60, 255}};
-  game->upgrades[2] = (UpgradeDef){UP_RANGE_25, "Long Reach", "+25% Range", {80, 200, 255, 255}};
-  game->upgrades[3] = (UpgradeDef){UP_RANGE_50, "Sniper Scope", "+50% Range", {100, 180, 255, 255}};
-  game->upgrades[4] = (UpgradeDef){UP_BULLETSPD, "Velocity Amp", "+35% Bullet Speed", {140, 255, 140, 255}};
-  game->upgrades[5] = (UpgradeDef){UP_MAXHP, "Reinforced Hull", "+80 Max HP", {80, 180, 80, 255}};
-  game->upgrades[6] = (UpgradeDef){UP_HEAL, "Emergency Repair", "Restore 60 HP", {60, 220, 120, 255}};
-  game->upgrades[7] = (UpgradeDef){UP_PIERCE, "Drill Shot", "Bullets pierce", {255, 120, 255, 255}};
-  game->upgrades[8] = (UpgradeDef){UP_DOUBLESHOT, "Double Barrel", "2 bullets (-20% dmg)", {200, 100, 255, 255}};
-  game->upgrades[9] = (UpgradeDef){UP_SLOW, "Cryo Round", "Slow enemies", {100, 200, 255, 255}};
-  game->upgrades[10] = (UpgradeDef){UP_REGEN, "Bio Reactor", "+3 HP/sec", {80, 255, 160, 255}};
-  game->upgrades[11] = (UpgradeDef){UP_TRIPLESHOT, "Triple Barrel", "3 bullets (-30% dmg)", {255, 200, 80, 255}};
-  game->upgrades[12] = (UpgradeDef){UP_XPBOOST, "Data Absorb", "2x XP (1 min)", {200, 200, 60, 255}};
+  game->upgrades[0] =
+      (UpgradeDef){UP_DMG, "Power Core", "+30% Damage", {255, 100, 60, 255}};
+  game->upgrades[1] = (UpgradeDef){
+      UP_FIRERATE, "Rapid Charge", "+30% Fire Rate", {255, 210, 60, 255}};
+  game->upgrades[2] = (UpgradeDef){
+      UP_RANGE_25, "Long Reach", "+25% Range", {80, 200, 255, 255}};
+  game->upgrades[3] = (UpgradeDef){
+      UP_RANGE_50, "Sniper Scope", "+50% Range", {100, 180, 255, 255}};
+  game->upgrades[4] = (UpgradeDef){
+      UP_BULLETSPD, "Velocity Amp", "+35% Bullet Speed", {140, 255, 140, 255}};
+  game->upgrades[5] = (UpgradeDef){
+      UP_MAXHP, "Reinforced Hull", "+80 Max HP", {80, 180, 80, 255}};
+  game->upgrades[6] = (UpgradeDef){
+      UP_HEAL, "Emergency Repair", "Restore 60 HP", {60, 220, 120, 255}};
+  game->upgrades[7] = (UpgradeDef){
+      UP_PIERCE, "Drill Shot", "Bullets pierce +1 enemy", {255, 120, 255, 255}};
+  game->upgrades[8] = (UpgradeDef){UP_DOUBLESHOT,
+                                   "Double Barrel",
+                                   "2 bullets (-20% dmg)",
+                                   {200, 100, 255, 255}};
+  game->upgrades[9] =
+      (UpgradeDef){UP_SLOW, "Cryo Round", "Slow enemies", {100, 200, 255, 255}};
+  game->upgrades[10] =
+      (UpgradeDef){UP_REGEN, "Bio Reactor", "+3 HP/sec", {80, 255, 160, 255}};
+  game->upgrades[11] = (UpgradeDef){UP_TRIPLESHOT,
+                                    "Triple Barrel",
+                                    "3 bullets (-30% dmg)",
+                                    {255, 200, 80, 255}};
+  game->upgrades[12] = (UpgradeDef){
+      UP_XPBOOST, "Data Absorb", "2x XP (1 min)", {200, 200, 60, 255}};
 }
 
 int GetAvailableUpgradesCount(Game *game) {
@@ -58,7 +75,6 @@ void RollUpgrades(Game *game) {
     pool[poolSize++] = i;
   }
 
-  // Fisher-Yates shuffle
   for (int i = poolSize - 1; i > 0; i--) {
     int j = GetRandomValue(0, i);
     int tmp = pool[i];
@@ -66,11 +82,18 @@ void RollUpgrades(Game *game) {
     pool[j] = tmp;
   }
 
-  for (int i = 0; i < UPGRADE_SLOTS; i++) {
-    if (i < poolSize)
-      currentCards[i] = pool[i];
-    else
+  if (poolSize == 0) {
+    currentCards[0] = UP_HEAL;
+    for (int i = 1; i < UPGRADE_SLOTS; i++) {
       currentCards[i] = (UpgradeID)-1;
+    }
+  } else {
+    for (int i = 0; i < UPGRADE_SLOTS; i++) {
+      if (i < poolSize)
+        currentCards[i] = pool[i];
+      else
+        currentCards[i] = (UpgradeID)-1;
+    }
   }
 }
 
@@ -130,8 +153,8 @@ void ApplyUpgrade(Game *game, UpgradeID id) {
     p->hasDoubleShot = false;
     p->hasUpgrade[UP_DOUBLESHOT] = false;
     p->upgradesCollected--;
-    // Since dmg was multiplied by 0.8 for DOUBLESHOT, we divide by 0.8 and
-    // multiply by 0.7 to reach -30% of base
+    // Оскільки dmg було помножено на 0.8 для DOUBLESHOT, ми ділимо на 0.8 та
+    // множимо на 0.7, щоб отримати -30% від базового значення
     p->baseDamage = (int)((p->baseDamage / 0.8f) * 0.7f);
     break;
   case UP_XPBOOST:
@@ -143,7 +166,7 @@ void ApplyUpgrade(Game *game, UpgradeID id) {
 
 void UpdateUpgradesMenu(Game *game) {
   UpgradeID *currentCards = game->currentCards;
-  
+
   int screenW = GetScreenWidth();
   int screenH = GetScreenHeight();
 

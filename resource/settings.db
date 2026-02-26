@@ -1,2 +1,3 @@
-Portal:string=HELLO_PORTAL!
-Portal2!:string=\n ОСЬ ЦЕЙ ПОРТАЛ!
+username:string=User
+usermoney:int=3020
+alltimeusermoney:int=3020
