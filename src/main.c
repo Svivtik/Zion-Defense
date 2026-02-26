@@ -24,9 +24,17 @@ int main(void) {
     InitGems(&game);
     InitUpgrades(&game);
 
-  float spawnTimer = 0.0f;
-  float spawnRate = 1.0f;
-  float gameTime = 0.0f;
+    //переменные для системы волн
+    float spawnTimer = 0.0f;
+    int currentWave = 1;
+    int enemiesSpawned = 0;
+    int enemiesPerWave = 10;
+    bool waveActive = true;
+    float wavePauseTimer = 0.0f;
+    float timeBetweenSpawns = 0.6f;
+    float timeBetweenWaves = 1.5f;
+
+    float gameTime = 0.0f;
 
   // Баланс монет
   int totalCoins = 0;
@@ -51,37 +59,133 @@ int main(void) {
       coinsAwarded = false;
       gameTime += dt;
 
-      // Спавнер
-      spawnTimer += dt;
-      if (spawnTimer >= spawnRate) {
-        Vector2 spawnPos;
-        if (GetRandomValue(0, 1) == 0) {
-          spawnPos.x = GetRandomValue(-100, screenWidth + 100);
-          spawnPos.y = GetRandomValue(0, 1) == 0 ? -100 : screenHeight + 100;
-        } else {
-          spawnPos.x = GetRandomValue(0, 1) == 0 ? -100 : screenWidth + 100;
-          spawnPos.y = GetRandomValue(-100, screenHeight + 100);
-        }
+      // НОВЫЙ СПАВНЕР ПО ВОЛНАМ
+    	spawnTimer += dt;
+    	if (waveActive)
+    	{
+	    	if (spawnTimer >= timeBetweenSpawns && enemiesSpawned < enemiesPerWave)
+	    	{
+		    	Vector2 spawnPos;
+        
+		    	if (GetRandomValue(0, 1) == 0) {
+			    	spawnPos.x = GetRandomValue(-100, screenWidth + 100);
+			    	spawnPos.y = GetRandomValue(0, 1) == 0 ? -100 : screenHeight + 100;
+		    	} 
+          		else{
+			    	spawnPos.x = GetRandomValue(0, 1) == 0 ? -100 : screenWidth + 100;
+			    	spawnPos.y = GetRandomValue(-100, screenHeight + 100);
+		    	}
 
-        //change:new enemy types
-        EnemyType type;
-        int roll = GetRandomValue(0, 100);
+		    	EnemyType type;
+		    	int roll = GetRandomValue(0, 100);
 
-        if (roll < 40)
-            type = ENEMY_Circle_1class;
-        else if (roll < 65)
-            type = ENEMY_Square_1class;
-        else if (roll < 80)
-            type = ENEMY_Circle_2class;
-        else if (roll < 95)
-            type = ENEMY_Square_2class;
-        else
-            type = ENEMY_Triangle;
-        SpawnEnemy(spawnPos, type, &game);
+		  //НАСТРОЙКА ПО ВОЛНАМ
 
-        spawnTimer = 0.0f;
-        if (spawnRate > 0.15f) spawnRate -= 0.01f; 
-      }
+		    	if (currentWave == 1)
+		    	{
+					type = ENEMY_Circle_1class;
+		    	}
+		    	else if (currentWave == 2)
+				{	
+					type = ENEMY_Square_1class;
+		    	}
+		    	else if (currentWave == 3)
+		    	{
+					if(roll < 50){
+						type = ENEMY_Circle_1class;
+					}
+					else{
+						type = ENEMY_Square_1class;
+					}
+		    	}
+				else if (currentWave == 4)
+				{
+					if(roll < 40){
+						type = ENEMY_Circle_1class;
+					}
+					else if(roll < 70){
+						type = ENEMY_Square_1class;
+					}
+					else{
+						type = ENEMY_Triangle;
+					}
+				}
+				else if (currentWave == 5)
+				{
+					if(roll < 70){
+						type = ENEMY_Circle_2class;
+					}
+					else{
+						type = ENEMY_Triangle;
+					}
+				}
+				else if (currentWave == 6)
+				{
+					if(roll < 50){
+						type = ENEMY_Circle_2class;
+					}
+					else{
+						type = ENEMY_Square_2class;
+					}
+				}
+				else if (currentWave == 7)
+				{
+					type = ENEMY_Triangle;
+				}
+				else
+				{
+					if(roll < 20){
+						type = ENEMY_Circle_1class;	
+					}
+					else if (roll < 40){
+						type = ENEMY_Square_1class;
+					}
+					else if (roll < 60){
+						type = ENEMY_Circle_2class;
+					}
+					else if (roll < 80){
+						type = ENEMY_Square_2class;
+					}
+					else{
+						type = ENEMY_Triangle;
+					}
+				}
+
+		    	SpawnEnemy(spawnPos, type, &game);
+		    	enemiesSpawned++;
+		    	spawnTimer = 0.0f;
+	    	}
+	    	if (enemiesSpawned >= enemiesPerWave)
+	    	{
+		    waveActive = false;
+	    	}
+    	}
+      	else
+      	{
+	    	bool enemiesAlive = false;
+
+	    	for (int i = 0; i < MAX_ENEMIES; i++)
+	    	{
+		    	if (game.enemies[i].active)
+		    	{
+			    	enemiesAlive = true;
+			    	break;
+		    	}
+			}
+	      	if (!enemiesAlive)
+	      	{
+		    	wavePauseTimer += dt;
+
+		    if (wavePauseTimer >= timeBetweenWaves)
+		    {
+			    currentWave++;
+			    enemiesPerWave += 10;
+			    enemiesSpawned = 0;
+			    wavePauseTimer = 0.0f;
+			    waveActive = true;
+		    }
+	    }
+    }
 
           UpdatePlayer(&game, dt);
           UpdateBulletsAndCollisions(screenWidth, screenHeight, dt, &game);
@@ -125,6 +229,12 @@ int main(void) {
           DrawBullets(&game);
           DrawPlayer(&game);
           DrawPlayerUI(&game);
+          
+          DrawText(TextFormat("WAVE %d", currentWave),
+          30,
+          95,
+          28,
+        (waveActive ? SKYBLUE : GRAY));
     
       if (game.currentState != GAME_OVER) {
         // Таймер
