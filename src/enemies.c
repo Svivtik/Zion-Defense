@@ -25,6 +25,7 @@ void SpawnEnemy(Vector2 pos, EnemyType type, Game *game) {
                     enemies[i].speed  = 50.0f;
                     enemies[i].damage = 10;
                     enemies[i].isSpawning = false;
+                    enemies[i].xpDrop = 15;
                     break;
 
                 case ENEMY_Square_1class:
@@ -32,6 +33,7 @@ void SpawnEnemy(Vector2 pos, EnemyType type, Game *game) {
                     enemies[i].speed  = 45.0f;
                     enemies[i].damage = 15;
                     enemies[i].isSpawning = false;
+                    enemies[i].xpDrop = 15;
                     break;
 
                 case ENEMY_Circle_2class:
@@ -39,6 +41,7 @@ void SpawnEnemy(Vector2 pos, EnemyType type, Game *game) {
                     enemies[i].speed  = 70.0f;
                     enemies[i].damage = 18;
                     enemies[i].isSpawning = false;
+                    enemies[i].xpDrop = 30;
                     break;
 
                 case ENEMY_Square_2class:
@@ -47,6 +50,7 @@ void SpawnEnemy(Vector2 pos, EnemyType type, Game *game) {
                     enemies[i].damage = 22;
                     enemies[i].radius = 16.0f;
                     enemies[i].isSpawning = false;
+                    enemies[i].xpDrop = 30;
                     break;
 
                 case ENEMY_Triangle:
@@ -54,6 +58,7 @@ void SpawnEnemy(Vector2 pos, EnemyType type, Game *game) {
                     enemies[i].speed  = 95.0f;
                     enemies[i].damage = 20;
                     enemies[i].isSpawning = true;
+                    enemies[i].xpDrop = 20;
                     break;
             }
 

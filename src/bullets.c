@@ -70,7 +70,7 @@ void UpdateBulletsAndCollisions(int screenW, int screenH, float dt,
 
         if (enemies[e].health <= 0) {
           enemies[e].active = false;
-          SpawnGem(game, enemies[e].pos, 50);
+          SpawnGem(game, enemies[e].pos, enemies[e].xpDrop);
         }
         break;
       }
