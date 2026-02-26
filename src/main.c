@@ -57,7 +57,7 @@ int main(void) {
             type = ENEMY_Square_2class;
         else
             type = ENEMY_Triangle;
-        SpawnEnemy(spawnPos, type);
+        SpawnEnemy(spawnPos, type, &game);
 
         spawnTimer = 0.0f;
         if (spawnRate > 0.15f) spawnRate -= 0.01f; 

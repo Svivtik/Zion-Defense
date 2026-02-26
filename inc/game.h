@@ -124,5 +124,6 @@ typedef struct Game {
     bool debug_mode;
     UpgradeDef upgrades[UPGRADE_POOL];
     UpgradeID currentCards[UPGRADE_SLOTS];
+    EnemyType type;
 } Game;
 

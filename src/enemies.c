@@ -7,19 +7,10 @@ void InitEnemies(Game *game) {
     for (int i = 0; i < MAX_ENEMIES; i++) enemies[i].active = false;
 }
 
-void SpawnEnemy(Vector2 pos, int health, float speed, int damage, Game *game) {
+void SpawnEnemy(Vector2 pos, EnemyType type, Game *game) {
   Enemy *enemies = game->enemies;
+
   for (int i = 0; i < MAX_ENEMIES; i++) {
-    if (!enemies[i].active) {
-      enemies[i] =
-          (Enemy){pos, 12.0f, speed, speed, health, damage, true, 0.0f};
-      break;
-    }
-  }
-//new
-void SpawnEnemy(Vector2 pos, EnemyType type)
-{
-    for (int i = 0; i < MAX_ENEMIES; i++) {
         if (!enemies[i].active) {
 
             enemies[i].pos = pos;
