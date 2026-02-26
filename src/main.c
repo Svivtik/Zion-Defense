@@ -46,7 +46,7 @@ int main(void) {
         float dt = GetFrameTime();
 
     // ОБНОВЛЕНИЕ
-    if (currentState == PLAYING) {
+    if (game.currentState == PLAYING) {
       // Сбрасываем флаг выдачи монет, когда начинается новая игра
       coinsAwarded = false;
       gameTime += dt;
@@ -89,7 +89,7 @@ int main(void) {
           UpdateGems(&game, dt);
         } else if (game.currentState == UPGRADE) {
           UpdateUpgradesMenu(&game);
-        } else if (currentState == GAME_OVER) {
+        } else if (game.currentState == GAME_OVER) {
       // Система начисления монет после смерти
       if (!coinsAwarded) {
         int earnedCoins = (int)gameTime * 2;
