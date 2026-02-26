@@ -45,6 +45,11 @@ int main(void) {
 
   bool coinsAwarded = false;
 
+  //for wave animation
+  float waveAnimTimer = 0.0f;
+  float waveAnimDuration = 1.8f;
+  bool waveAnimActive = true;
+
   while (!WindowShouldClose()) {
     float dt = GetFrameTime();
 
@@ -52,6 +57,16 @@ int main(void) {
       // Скидаємо прапор видачі монет, коли починається нова гра
       coinsAwarded = false;
       gameTime += dt;
+
+      if (waveAnimActive)
+      {
+        waveAnimTimer += dt;
+        if (waveAnimTimer >= waveAnimDuration)
+        {
+          waveAnimTimer = waveAnimDuration;
+          waveAnimActive = false;
+        }
+      }
 
       // НОВЫЙ СПАВНЕР ПО ВОЛНАМ
     	spawnTimer += dt;
@@ -178,6 +193,9 @@ int main(void) {
 			    enemiesSpawned = 0;
 			    wavePauseTimer = 0.0f;
 			    waveActive = true;
+
+          waveAnimActive = true;//animation
+          waveAnimTimer = 0.0f;//animation
 		    }
 	    }
     }
@@ -221,12 +239,28 @@ int main(void) {
           DrawBullets(&game);
           DrawPlayer(&game);
           DrawPlayerUI(&game);
-          
-          DrawText(TextFormat("WAVE %d", currentWave),
-          30,
-          95,
-          28,
-        (waveActive ? SKYBLUE : GRAY));
+
+
+        //анимация waves
+        const char *waveText = TextFormat("WAVE %d", currentWave);
+        DrawText(waveText, 30, 95, 28,
+                 (waveActive ? SKYBLUE : GRAY));
+
+        // большая анимация waves
+        if (waveAnimActive)
+        {
+            float t = waveAnimTimer / waveAnimDuration;
+            if (t > 1.0f) t = 1.0f;
+            float ease = t * t * (3 - 2 * t);
+
+            int fontSize = (int)(28 + (120 - 28) * ease);
+            int centerX = screenWidth / 2 - MeasureText(waveText, fontSize) / 2;
+            int centerY = screenHeight / 2 - fontSize / 2;
+
+            Color col = SKYBLUE;
+            col.a = (unsigned char)(255 * (1.0f - t));
+            DrawText(waveText, centerX, centerY, fontSize, col);
+        }
     
       if (game.currentState != GAME_OVER) {
         // Таймер
