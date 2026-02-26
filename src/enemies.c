@@ -2,9 +2,20 @@
 #include "gems.h"
 #include <math.h>
 
-void InitEnemies(void) {
+void InitEnemies(Game *game) {
+  Enemy *enemies = game->enemies;
     for (int i = 0; i < MAX_ENEMIES; i++) enemies[i].active = false;
 }
+
+void SpawnEnemy(Vector2 pos, int health, float speed, int damage, Game *game) {
+  Enemy *enemies = game->enemies;
+  for (int i = 0; i < MAX_ENEMIES; i++) {
+    if (!enemies[i].active) {
+      enemies[i] =
+          (Enemy){pos, 12.0f, speed, speed, health, damage, true, 0.0f};
+      break;
+    }
+  }
 //new
 void SpawnEnemy(Vector2 pos, EnemyType type)
 {
@@ -64,8 +75,9 @@ void SpawnEnemy(Vector2 pos, EnemyType type)
     }
 }
 
-void UpdateEnemies(Player *player, float dt) {
-    for (int i = 0; i < MAX_ENEMIES; i++) {
+void UpdateEnemies(Game *game, float dt) {
+  Enemy *enemies = game->enemies;
+  Player *player = &game->player;    for (int i = 0; i < MAX_ENEMIES; i++) {
         if (enemies[i].active) {
 
             // Обработка замедления
@@ -115,17 +127,20 @@ void UpdateEnemies(Player *player, float dt) {
                 }
             }
 
-            // Урон по башне
-            if (CheckCollisionCircles(enemies[i].pos, enemies[i].radius, player->pos, player->radius)) {
-                player->health -= enemies[i].damage;
-                enemies[i].active = false; 
-                if (player->health <= 0) currentState = GAME_OVER;
-            }
-        }
+      // Урон по башне
+      if (CheckCollisionCircles(enemies[i].pos, enemies[i].radius, player->pos,
+                                player->radius)) {
+        player->health -= enemies[i].damage;
+        enemies[i].active = false;
+        if (player->health <= 0)
+          game->currentState = GAME_OVER;
+      }
     }
+  }
 }
 
-void DrawEnemies(void) {
+void DrawEnemies(Game *game) {
+  Enemy *enemies = game->enemies;
 
     float t = GetTime();
 

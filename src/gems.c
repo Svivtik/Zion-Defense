@@ -1,12 +1,14 @@
 #include "gems.h"
 #include "upgrades.h"
 
-void InitGems(void) {
+void InitGems(Game *game) {
+  Gem *gems = game->gems;
   for (int i = 0; i < MAX_GEMS; i++)
     gems[i].active = false;
 }
 
-void SpawnGem(Vector2 pos, int value) {
+void SpawnGem(Game *game, Vector2 pos, int value) {
+  Gem *gems = game->gems;
   for (int i = 0; i < MAX_GEMS; i++) {
     if (!gems[i].active) {
       gems[i] = (Gem){pos, value, 4.0f, true};
@@ -15,7 +17,9 @@ void SpawnGem(Vector2 pos, int value) {
   }
 }
 
-void UpdateGems(Player *player, float dt) {
+void UpdateGems(Game *game, float dt) {
+  Gem *gems = game->gems;
+  Player *player = &game->player;
   for (int i = 0; i < MAX_GEMS; i++) {
     if (gems[i].active) {
       // Глобальный магнит
@@ -26,7 +30,7 @@ void UpdateGems(Player *player, float dt) {
       if (Vector2Distance(player->pos, gems[i].pos) < player->radius + 10.0f) {
         gems[i].active = false;
 
-        if (GetAvailableUpgradesCount(player) > 0) {
+        if (GetAvailableUpgradesCount(game) > 0) {
           player->exp += (int)(gems[i].value * player->xpMultiplier);
 
           // Проверка на Level Up
@@ -34,8 +38,8 @@ void UpdateGems(Player *player, float dt) {
             player->level++;
             player->exp -= player->expToNextLevel;
             player->expToNextLevel = (int)(player->expToNextLevel * 1.5f);
-            RollUpgrades(player);
-            currentState = UPGRADE;
+            RollUpgrades(game);
+            game->currentState = UPGRADE;
           }
         }
       }
@@ -43,7 +47,8 @@ void UpdateGems(Player *player, float dt) {
   }
 }
 
-void DrawGems(void) {
+void DrawGems(Game *game) {
+  Gem *gems = game->gems;
   for (int i = 0; i < MAX_GEMS; i++) {
     if (gems[i].active)
       DrawPoly(gems[i].pos, 4, gems[i].radius * 2.0f, 0, GREEN);

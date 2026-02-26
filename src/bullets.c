@@ -1,13 +1,16 @@
 #include "bullets.h"
 #include "gems.h"
 
-void InitBullets(void) {
+void InitBullets(Game *game) {
+  Bullet *bullets = game->bullets;
   for (int i = 0; i < MAX_BULLETS; i++)
     bullets[i].active = false;
 }
 
-void ShootBullet(Player *p, Vector2 pos, Vector2 dir, float maxDist, int damage,
+void ShootBullet(Game *game, Vector2 pos, Vector2 dir, float maxDist, int damage,
                  Color color) {
+  Player *p = &game->player;
+  Bullet *bullets = game->bullets;
   for (int i = 0; i < MAX_BULLETS; i++) {
     if (!bullets[i].active) {
       bullets[i] = (Bullet){
@@ -19,7 +22,9 @@ void ShootBullet(Player *p, Vector2 pos, Vector2 dir, float maxDist, int damage,
   }
 }
 
-void UpdateBulletsAndCollisions(int screenW, int screenH, float dt) {
+void UpdateBulletsAndCollisions(int screenW, int screenH, float dt, Game *game) {
+  Bullet *bullets = game->bullets;
+  Enemy *enemies = game->enemies;
   for (int b = 0; b < MAX_BULLETS; b++) {
     if (!bullets[b].active)
       continue;
@@ -64,7 +69,7 @@ void UpdateBulletsAndCollisions(int screenW, int screenH, float dt) {
 
         if (enemies[e].health <= 0) {
           enemies[e].active = false;
-          SpawnGem(enemies[e].pos, 50);
+          SpawnGem(game, enemies[e].pos, 50);
         }
         break;
       }
@@ -72,7 +77,8 @@ void UpdateBulletsAndCollisions(int screenW, int screenH, float dt) {
   }
 }
 
-void DrawBullets(void) {
+void DrawBullets(Game *game) {
+  Bullet *bullets = game->bullets;
   for (int i = 0; i < MAX_BULLETS; i++) {
     if (bullets[i].active)
       DrawCircleV(bullets[i].pos, bullets[i].radius, bullets[i].color);
