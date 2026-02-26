@@ -3,6 +3,11 @@
 #include "upgrades.h"
 #include <math.h>
 
+static float AngleDifference(float a, float b) {
+    float diff = fmodf(b - a + 180.0f, 360.0f) - 180.0f;
+    return diff;
+}
+
 void InitPlayer(Player *player, int screenWidth, int screenHeight) {
   player->pos = (Vector2){screenWidth / 2.0f, screenHeight / 2.0f};
   player->radius = 30.0f;
@@ -10,7 +15,7 @@ void InitPlayer(Player *player, int screenWidth, int screenHeight) {
   player->shootTimer = 0.0f;
   player->baseDamage = 10;
   player->initialDamage = 10;
-
+  player->isAimed = false;
   player->maxHealth = 100;
   player->health = 100;
   player->exp = 0;
@@ -18,7 +23,7 @@ void InitPlayer(Player *player, int screenWidth, int screenHeight) {
   player->level = 1;
   player->texture = LoadTexture("resource/img/gun1.png");
   player->angle = -90.0f;
-  player->autoRotationSpeed = 7.5f;
+  player->autoRotationSpeed = 12.5f; // Speed of automatic turret rotation
   player->hasPierce = false;
   player->hasDoubleShot = false;
   player->hasSlow = false;
@@ -44,6 +49,7 @@ void UpdatePlayer(Game *game, float dt) {
   Enemy *enemies = game->enemies;
   float minDistance = game->player.autoRange;
   int targetIndex = -1;
+  player->isAimed = false;
   for (int i = 0; i < MAX_ENEMIES; i++) {
     if (game->enemies[i].active) {
       float dist = Vector2Distance(game->player.pos, game->enemies[i].pos);
@@ -56,20 +62,32 @@ void UpdatePlayer(Game *game, float dt) {
 
   // Вращение башни (на цель)
   Vector2 target;
+  Vector2 direction;
+  float targetAngle;
+
   if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
     target = GetMousePosition();
   } else if (targetIndex != -1) {
     target = enemies[targetIndex].pos;
   }
 
-  Vector2 direction;
-  direction.x = target.x - player->pos.x;
-  direction.y = target.y - player->pos.y;
-  float targetAngle = atan2f(direction.y, direction.x) * RAD2DEG;
-  if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
-    player->angle = targetAngle;
-  } else {
-    player->angle += (targetAngle - player->angle) * player->autoRotationSpeed * GetFrameTime();
+  if (IsMouseButtonDown(MOUSE_BUTTON_LEFT) || targetIndex != -1) {
+
+    direction.x = target.x - player->pos.x;
+    direction.y = target.y - player->pos.y;
+    targetAngle = atan2f(direction.y, direction.x) * RAD2DEG;
+
+    if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
+        player->angle = targetAngle;
+        player->isAimed = true;
+    } else {
+        float angleDiff = AngleDifference(player->angle, targetAngle);
+        player->angle += angleDiff * player->autoRotationSpeed * dt;
+
+        if (fabsf(angleDiff) < 1.0f) {
+            player->isAimed = true;
+        }
+    }
   }
 
   // Направление стрельбы
@@ -90,7 +108,7 @@ void UpdatePlayer(Game *game, float dt) {
 
   // Базовая стрельба
   player->shootTimer += dt;
-  if (shouldShoot && player->shootTimer >= player->shootCooldown) {
+  if (player->isAimed && shouldShoot && player->shootTimer >= player->shootCooldown) {
     if (player->hasTripleShot) {
       ShootBullet(game, player->pos, aimDir, currentRange, player->baseDamage,
                   YELLOW);

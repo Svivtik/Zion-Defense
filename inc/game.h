@@ -19,7 +19,7 @@ typedef struct Player {
     float shootCooldown;
     int baseDamage;
     int initialDamage;
-
+    float isAimed;
     int health;
     int maxHealth;
     int exp;
