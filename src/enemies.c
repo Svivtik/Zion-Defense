@@ -71,6 +71,20 @@ void SpawnEnemy(Vector2 pos, EnemyType type, Game *game) {
     }
 }
 
+void SpawnDeathEffect(Game *game, Vector2 pos, float radius, EnemyType type) {
+    for (int i = 0; i < MAX_DEATH_EFFECTS; i++) {
+        if (!game->deathEffects[i].active) {
+            game->deathEffects[i].pos = pos;
+            game->deathEffects[i].radius = radius;
+            game->deathEffects[i].maxRadius = radius * 2.5f;
+            game->deathEffects[i].life = 0.5f;
+            game->deathEffects[i].type = type;
+            game->deathEffects[i].active = true;
+            break;
+        }
+    }
+}
+
 void UpdateEnemies(Game *game, float dt) {
   Enemy *enemies = game->enemies;
   Player *player = &game->player;    for (int i = 0; i < MAX_ENEMIES; i++) {
@@ -133,6 +147,21 @@ void UpdateEnemies(Game *game, float dt) {
       }
     }
   }
+}
+
+void UpdateDeathEffects(Game *game, float dt) {
+    for (int i = 0; i < MAX_DEATH_EFFECTS; i++) {
+        if (!game->deathEffects[i].active) continue;
+
+        game->deathEffects[i].life -= dt;
+        if (game->deathEffects[i].type == ENEMY_Triangle) {
+            game->deathEffects[i].radius += 30.0f * dt;    
+        }
+        
+        if (game->deathEffects[i].life <= 0) {
+            game->deathEffects[i].active = false;
+        }
+    }
 }
 
 void DrawEnemies(Game *game) {
@@ -228,3 +257,51 @@ void DrawEnemies(Game *game) {
         }
     }
 }
+
+void DrawDeathEffects(Game *game) {
+    for (int i = 0; i < MAX_DEATH_EFFECTS; i++) {
+        if (!game->deathEffects[i].active) continue;
+
+        float t = 1.0f - (game->deathEffects[i].life / 0.8f);
+        float r = Lerp(game->deathEffects[i].radius,
+                       game->deathEffects[i].maxRadius, t);
+        float alpha = 1.0f - t;
+
+        Color c = Fade(WHITE, alpha * 0.7f);
+
+        switch (game->deathEffects[i].type) {
+            case ENEMY_Circle_1class:
+            case ENEMY_Circle_2class:
+                DrawCircleLines(
+                    game->deathEffects[i].pos.x,
+                    game->deathEffects[i].pos.y,
+                    r, c
+                );
+                break;
+
+            case ENEMY_Square_1class:
+            case ENEMY_Square_2class:
+                DrawRectangleLines(
+                    game->deathEffects[i].pos.x - r,
+                    game->deathEffects[i].pos.y - r,
+                    r * 2, r * 2, c
+                );
+                break;
+
+            case ENEMY_Triangle: {
+                float r = game->deathEffects[i].radius;
+                Vector2 p = game->deathEffects[i].pos;
+
+                Vector2 v1 = { p.x,       p.y - r * 1.6f };
+                Vector2 v2 = { p.x - r,   p.y + r };
+                Vector2 v3 = { p.x + r,   p.y + r };
+
+                DrawLineV(v1, v2, c);
+                DrawLineV(v2, v3, c);
+                DrawLineV(v3, v1, c);
+                break;
+            }
+        }
+    }
+}
+

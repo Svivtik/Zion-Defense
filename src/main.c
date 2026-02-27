@@ -6,6 +6,7 @@
 #include "player.h"
 #include "raylib.h"
 #include "upgrades.h"
+#include "shells.h"
 #include <stdio.h>
 
 int main(void) {
@@ -19,11 +20,12 @@ int main(void) {
   InitWindow(screenWidth, screenHeight, "Zion Defense");
   SetTargetFPS(60);
 
-  InitPlayer(player, screenWidth, screenHeight);
-  InitEnemies(&game);
-  InitBullets(&game);
-  InitGems(&game);
-  InitUpgrades(&game);
+    InitPlayer(player, screenWidth, screenHeight);
+    game.muzzleFlashTex = LoadTexture("resource/img/muzzle_flash.png");
+    InitEnemies(&game);
+    InitBullets(&game);
+    InitGems(&game);
+    InitUpgrades(&game);
 
     //переменные для системы волн
     float spawnTimer = 0.0f;
@@ -199,15 +201,17 @@ int main(void) {
 		    }
 	    }
     }
-
-      UpdatePlayer(&game, dt);
-      UpdateBulletsAndCollisions(screenWidth, screenHeight, dt, &game);
-      UpdateEnemies(&game, dt);
-      UpdateGems(&game, dt);
-    } else if (game.currentState == UPGRADE) {
-      UpdateUpgradesMenu(&game);
-    } else if (game.currentState == GAME_OVER) {
-      // Система нарахування монет після смерті
+          UpdatePlayer(&game, dt);
+          UpdateBulletsAndCollisions(screenWidth, screenHeight, dt, &game);
+          UpdateEnemies(&game, dt);
+          UpdateDeathEffects(&game, dt);
+          UpdateGems(&game, dt);
+          UpdateMuzzleFlashes(&game, dt);
+          UpdateShells(&game, dt);
+        } else if (game.currentState == UPGRADE) {
+          UpdateUpgradesMenu(&game);
+        } else if (game.currentState == GAME_OVER) {
+      // Система начисления монет после смерти
       if (!coinsAwarded) {
         int earnedCoins = (int)gameTime * 2;
         totalCoins += earnedCoins;
@@ -236,8 +240,11 @@ int main(void) {
             game.currentState == GAME_OVER) {
           DrawGems(&game);
           DrawEnemies(&game);
+          DrawDeathEffects(&game);
           DrawBullets(&game);
           DrawPlayer(&game);
+          DrawShells(&game);
+          DrawMuzzleFlashes(&game);
           DrawPlayerUI(&game);
 
 
@@ -298,7 +305,8 @@ int main(void) {
     EndDrawing();
   }
 
-  UnloadTexture(player->texture);
+    UnloadTexture(player->texture);
+    UnloadTexture(game.muzzleFlashTex);
 
   CloseWindow();
   return 0;
