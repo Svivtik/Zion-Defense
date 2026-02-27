@@ -76,12 +76,14 @@ void InitPlayer(Player *player, int screenWidth, int screenHeight) {
   }
 }
 
-void UpdatePlayer(Game *game, float dt) {
+void UpdatePlayer(Game *game, float dt, Boss *boss) {
   Player *player = &game->player;
   Enemy *enemies = game->enemies;
   float minDistance = game->player.autoRange;
   int targetIndex = -1;
   player->isAimed = false;
+  bool targetIsBoss = false;
+
   for (int i = 0; i < MAX_ENEMIES; i++) {
     if (game->enemies[i].active) {
       float dist = Vector2Distance(game->player.pos, game->enemies[i].pos);
@@ -92,7 +94,14 @@ void UpdatePlayer(Game *game, float dt) {
     }
   }
 
-  // Вращение башни (на цель)
+  if(targetIndex == -1 && boss->active && boss->pathState != BOSS_SPAWNING) {
+    float distToBoss =Vector2Distance(player->pos, boss->pos);
+    if ((distToBoss - boss->radius) < minDistance) {
+      minDistance = distToBoss - player->autoRange;
+      targetIsBoss = true;
+    }
+  }
+
   Vector2 target;
   Vector2 direction;
   float targetAngle;
@@ -101,6 +110,8 @@ void UpdatePlayer(Game *game, float dt) {
     target = GetVirtualMousePos();
   } else if (targetIndex != -1) {
     target = enemies[targetIndex].pos;
+  } else if (targetIsBoss) {
+    target = boss->pos;
   }
 
   if (IsMouseButtonDown(MOUSE_BUTTON_LEFT) || targetIndex != -1) {
@@ -132,8 +143,11 @@ void UpdatePlayer(Game *game, float dt) {
     shouldShoot = true;
     currentRange = player->manualRange;
   } else if (targetIndex != -1) {
-    aimDir = Vector2Normalize(
-        Vector2Subtract(enemies[targetIndex].pos, player->pos));
+    aimDir = Vector2Normalize(Vector2Subtract(enemies[targetIndex].pos, player->pos));
+    shouldShoot = true;
+    currentRange = player->manualRange;
+  } else if (targetIsBoss) {
+    aimDir = Vector2Normalize(Vector2Subtract(boss->pos, player->pos));
     shouldShoot = true;
     currentRange = player->manualRange;
   }

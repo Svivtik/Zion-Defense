@@ -7,8 +7,25 @@
 #include "raylib.h"
 #include <dlfcn.h>
 #include "upgrades.h"
+#include "boss.h"
 #include "shells.h"
 #include <stdio.h>
+
+GameState currentState = MAIN_MENU;
+bool debug_mode = true;
+bool isSandbox = false;
+
+void SpawnConfetti(Particle *confetti, Vector2 pos) {
+    Color colors[] = { RED, GOLD, LIME, BLUE, MAGENTA, ORANGE, SKYBLUE};
+    for (int i = 0; i < MAX_PARTICLES; i++) {
+        confetti[i].pos = pos;
+        confetti[i].speed = (Vector2){ (float)GetRandomValue(-400, 400), (float)GetRandomValue(-600, 100) };
+        confetti[i].color = colors[GetRandomValue(0, 6)];
+        confetti[i].life = 1.0f; 
+        confetti[i].size = (float)GetRandomValue(4, 12);
+        confetti[i].active = true;
+    }
+}
 
 // virtual resolution constants
 #define VIRTUAL_WIDTH 1280
@@ -74,9 +91,6 @@ Vector2 GetVirtualMousePos(void) {
     return mp;
 }
 
-#define VIRTUAL_WIDTH 1280
-#define VIRTUAL_HEIGHT 720
-
 int main(void) {
   SetConfigFlags(FLAG_WINDOW_RESIZABLE);
   Game game = {0};
@@ -88,7 +102,7 @@ int main(void) {
 
   InitWindow(screenWidth, screenHeight, "Zion Defense");
   SetTargetFPS(60);
-  
+
   // create render target for scaling
   game.renderTarget = LoadRenderTexture(VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
   game.renderMode = 0; // start windowed
@@ -125,14 +139,21 @@ int main(void) {
   SetSoundVolume(game.sfxTapConga, game.sfxVolume);
   SetSoundVolume(game.sfxTennisHit, game.sfxVolume);
 
-    InitPlayer(player, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
-    game.muzzleFlashTex = LoadTexture("resource/img/muzzle_flash.png");
-    InitEnemies(&game);
-    InitBullets(&game);
-    InitGems(&game);
-    InitUpgrades(&game);
+  InitPlayer(player, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
+  game.muzzleFlashTex = LoadTexture("resource/img/muzzle_flash.png");
 
-    //переменные для системы волн
+  Boss boss = {0};
+  int bossesDefeated = 0;
+  Particle confetti [MAX_PARTICLES] = {0};
+  Camera2D camera = {0};
+  camera.zoom = 1.0f;
+
+  InitEnemies(&game);
+  InitBullets(&game);
+  InitGems(&game);
+  InitUpgrades(&game);
+
+   //переменные для системы волн
     float spawnTimer = 0.0f;
     int currentWave = 1;
     int enemiesSpawned = 0;
@@ -156,6 +177,9 @@ int main(void) {
   float waveAnimTimer = 0.0f;
   float waveAnimDuration = 1.8f;
   bool waveAnimActive = true;
+
+  float globalTimer = 0.0f;
+  float spawnRate = 1.0f;
 
   while (!WindowShouldClose()) {
     float dt = GetFrameTime();
@@ -283,6 +307,24 @@ int main(void) {
           waveAnimActive = false;
         }
       }
+
+      if (!boss.isBossPhase) {
+
+        // Формула: 1-й бос на 60с, наступні кожні 120с
+        float nextBossTime = 60.0f + (bossesDefeated * 120.0f);
+
+        // Якщо вбили 3-го боса і пісочниця ще не увімкнена — викликаємо меню вибору
+        if (bossesDefeated == 3 && !isSandbox) {
+            currentState = VICTORY_PROMPT;
+        } 
+        // Інакше продовжуємо спавнити босів по колу
+        else if (globalTimer >= nextBossTime) {
+            int bossTypeIndex = bossesDefeated % 3; // Дає 0, 1 або 2 по колу
+            
+            if (bossTypeIndex == 0) InitBoss(&boss, BOSS_OMEGA);
+            else if (bossTypeIndex == 1) InitBoss(&boss, BOSS_BETA);
+            else if (bossTypeIndex == 2) InitBoss(&boss, BOSS_ALPHA);
+        }
 
       // НОВЫЙ СПАВНЕР ПО ВОЛНАМ
     	spawnTimer += dt;
@@ -422,6 +464,11 @@ int main(void) {
 		    }
 	    }
     }
+    if (UpdateBoss(&boss, &player, dt)) {
+        bossesDefeated++;
+        SpawnConfetti(confetti, boss.pos);
+        game.screenShakeTimer = 0.5f;
+      }
           UpdatePlayer(&game, dt);
           UpdateBulletsAndCollisions(VIRTUAL_WIDTH, VIRTUAL_HEIGHT, dt, &game);
           UpdateEnemies(&game, dt);
@@ -429,9 +476,66 @@ int main(void) {
           UpdateGems(&game, dt);
           UpdateMuzzleFlashes(&game, dt);
           UpdateShells(&game, dt);
-        } else if (game.currentState == UPGRADE) {
-          UpdateUpgradesMenu(&game);
-        } else if (game.currentState == GAME_OVER) {
+
+          // Фізика Конфеті
+      for (int i = 0; i < MAX_PARTICLES; i++) {
+          if (confetti[i].active) {
+              confetti[i].speed.y += 800.0f * dt; 
+              confetti[i].pos.x += confetti[i].speed.x * dt;
+              confetti[i].pos.y += confetti[i].speed.y * dt;
+              confetti[i].life -= dt * 0.5f;      
+              if (confetti[i].life <= 0.0f) confetti[i].active = false;
+          }
+      }
+
+      // Трясіння камери
+      if (player.screenShakeTimer > 0.0f) {
+          player.screenShakeTimer -= dt;
+          float intensity = (player.screenShakeTimer / 0.5f) * 15.0f; 
+          camera.offset.x = GetRandomValue(-intensity, intensity);
+          camera.offset.y = GetRandomValue(-intensity, intensity);
+      } else {
+          camera.offset = (Vector2){0, 0}; 
+      }
+        } else if (game.currentState == MAIN_MENU || game.currentState == GAME_OVER || game.currentState == VICTORY_PROMPT) {
+        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+            Vector2 mouse = GetMousePosition();
+            
+            Rectangle btnStart   = {screenWidth / 2.0f - 100, screenHeight / 2.0f, 200, 60};
+            Rectangle btnSandbox = {screenWidth / 2.0f - 150, screenHeight / 2.0f, 300, 60};
+            Rectangle btnRestart = {screenWidth / 2.0f - 150, screenHeight / 2.0f + 50, 300, 60};
+            Rectangle btnMenuWin = {screenWidth / 2.0f - 150, screenHeight / 2.0f + 80, 300, 60};
+            Rectangle btnMenuDef = {screenWidth / 2.0f - 150, screenHeight / 2.0f + 130, 300, 60};
+
+            bool needsResetAndPlay = false;
+
+            if (currentState == MAIN_MENU && CheckCollisionPointRec(mouse, btnStart)) {
+                needsResetAndPlay = true;
+            } else if (currentState == VICTORY_PROMPT) {
+                if (CheckCollisionPointRec(mouse, btnSandbox)) {
+                    isSandbox = true;
+                    currentState = PLAYING; // Продовжуємо гру
+                } else if (CheckCollisionPointRec(mouse, btnMenuWin)) {
+                    currentState = MAIN_MENU;
+                }
+            } else if (currentState == GAME_OVER) {
+                if (CheckCollisionPointRec(mouse, btnRestart)) {
+                    needsResetAndPlay = true;
+                } else if (CheckCollisionPointRec(mouse, btnMenuDef)) {
+                    currentState = MAIN_MENU;
+                }
+            }
+
+            if (needsResetAndPlay) {
+                InitPlayer(&player, screenWidth, screenHeight);
+                boss.active = false; boss.isBossPhase = false; bossesDefeated = 0;
+                InitEnemies(&game); InitBullets(&game); InitGems(&game);
+                globalTimer = 0.0f; spawnTimer = 0.0f; spawnRate = 1.0f;
+                isSandbox = false;
+                currentState = PLAYING;
+            }
+        }
+    }
       // Система начисления монет после смерти
       if (!coinsAwarded) {
         int earnedCoins = (int)gameTime * 2;
@@ -508,7 +612,8 @@ int main(void) {
       DrawRectangleRec(pauseBtn, LIGHTGRAY);
       DrawText("P", pauseBtn.x + 12, pauseBtn.y + 6, 24, BLACK);
       if (game.currentState == PLAYING || game.currentState == UPGRADE ||
-          game.currentState == GAME_OVER) {
+          game.currentState == GAME_OVER || game.currentState == VICTORY_PROMPT) {
+        BeginMode2D(camera);
         DrawGems(&game);
         DrawEnemies(&game);
         DrawDeathEffects(&game);
@@ -517,7 +622,20 @@ int main(void) {
         DrawShells(&game);
         DrawMuzzleFlashes(&game);
         DrawPlayerUI(&game);
+        DrawBoss(&boss);
 
+      // Малюємо конфеті (pow робить згасання нелінійним і красивим)
+      for (int i = 0; i < MAX_PARTICLES; i++) {
+          if (confetti[i].active) {
+              float alpha = powf(confetti[i].life, 2.0f); 
+              DrawRectangle(confetti[i].pos.x, confetti[i].pos.y, confetti[i].size, confetti[i].size, Fade(confetti[i].color, alpha));
+          }
+      }
+
+      EndMode2D(); // ВИМКНУЛИ КАМЕРУ
+
+      DrawPlayerUI(&player);
+      DrawBossUI(&boss, screenWidth);
         // wave text
         const char *waveText = TextFormat("WAVE %d", currentWave);
         DrawText(waveText, 30, 95, 28,
@@ -549,16 +667,68 @@ int main(void) {
       }
       if (game.currentState == UPGRADE)
         DrawUpgradesMenu(&game, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
-      if (game.currentState == GAME_OVER) {
-        DrawRectangle(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT, Fade(MAROON, 0.7f));
-        DrawText("GAME OVER", VIRTUAL_WIDTH / 2 - MeasureText("GAME OVER", 60) / 2,
-                 VIRTUAL_HEIGHT / 2 - 30, 60, WHITE);
-        int minutes = (int)gameTime / 60;
-        int seconds = (int)gameTime % 60;
-        const char *timeText =
-            TextFormat("Time Survived: %02d:%02d", minutes, seconds);
-        DrawText(timeText, VIRTUAL_WIDTH / 2 - MeasureText(timeText, 30) / 2,
-                 VIRTUAL_HEIGHT / 2 + 50, 30, WHITE);
+      // --- ТИМЧАСОВЕ ГОЛОВНЕ МЕНЮ (ДЛЯ ДРУЗІВ: ТУТ ПОЧИНАЄТЬСЯ ВАШ КОД) ---
+      if (currentState == MAIN_MENU) {
+        DrawText("GEOMETRY TOWER", screenWidth / 2 - MeasureText("GEOMETRY TOWER", 80) / 2, screenHeight / 2 - 150, 80, RAYWHITE);
+        
+        Rectangle btnStart = {screenWidth / 2.0f - 100, screenHeight / 2.0f, 200, 60};
+        bool hover = CheckCollisionPointRec(GetMousePosition(), btnStart);
+        DrawRectangleRec(btnStart, hover ? LIGHTGRAY : GRAY);
+        DrawRectangleLinesEx(btnStart, 3, hover ? WHITE : DARKGRAY);
+        DrawText("START GAME", btnStart.x + 15, btnStart.y + 15, 25, BLACK);
+      }
+      // =========================================================================
+
+      // --- ЕКРАН "ПРОДОВЖИТИ В ПІСОЧНИЦІ?" ---
+      if (currentState == VICTORY_PROMPT) {
+        DrawRectangle(0, 0, screenWidth, screenHeight, Fade(BLACK, 0.8f));
+        DrawText("BOSSES DEFEATED!", screenWidth / 2 - MeasureText("BOSSES DEFEATED!", 60) / 2, screenHeight / 2 - 150, 60, GOLD);
+        DrawText("Do you want to continue in Endless Mode?", screenWidth / 2 - MeasureText("Do you want to continue in Endless Mode?", 30) / 2, screenHeight / 2 - 70, 30, LIGHTGRAY);
+
+        Rectangle btnSandbox = {screenWidth / 2.0f - 150, screenHeight / 2.0f, 300, 60};
+        Rectangle btnMenu = {screenWidth / 2.0f - 150, screenHeight / 2.0f + 80, 300, 60};
+
+        bool hoverS = CheckCollisionPointRec(GetMousePosition(), btnSandbox);
+        DrawRectangleRec(btnSandbox, hoverS ? GREEN : DARKGREEN);
+        DrawText("CONTINUE (SANDBOX)", btnSandbox.x + 10, btnSandbox.y + 15, 25, BLACK);
+
+        bool hoverM = CheckCollisionPointRec(GetMousePosition(), btnMenu);
+        DrawRectangleRec(btnMenu, hoverM ? LIGHTGRAY : GRAY);
+        DrawText("MAIN MENU", btnMenu.x + 80, btnMenu.y + 15, 25, BLACK);
+      }
+        // --- ЕКРАН "GAME OVER" ---
+      if (currentState == GAME_OVER) {
+        // 1. Темна віньєтка та напівпрозорий фон
+        DrawRectangleGradientV(0, 0, screenWidth, screenHeight, Fade(BLANK, 0.0f), Fade(MAROON, 0.9f));
+        DrawRectangle(0, 0, screenWidth, screenHeight, Fade(BLACK, 0.6f));
+        
+        int textX = screenWidth / 2 - MeasureText("GAME OVER", 80) / 2;
+        int textY = screenHeight / 2 - 150;
+
+        // 2. Ефект Глітчу (з ймовірністю 20% текст "двоїться" червоним та блакитним)
+        if (GetRandomValue(0, 100) > 80) { 
+            DrawText("GAME OVER", textX + GetRandomValue(-6, 6), textY + GetRandomValue(-6, 6), 80, RED);
+            DrawText("GAME OVER", textX + GetRandomValue(-6, 6), textY + GetRandomValue(-6, 6), 80, SKYBLUE);
+        }
+        DrawText("GAME OVER", textX, textY, 80, WHITE);
+        
+        // 3. Час виживання
+        int m = (int)globalTimer / 60;
+        int s = (int)globalTimer % 60;
+        const char* timeText = TextFormat("Time Survived: %02d:%02d", m, s);
+        DrawText(timeText, screenWidth / 2 - MeasureText(timeText, 30) / 2, screenHeight / 2 - 50, 30, LIGHTGRAY);
+
+        // 4. Кнопки (Спробувати ще раз / Меню)
+        Rectangle btnRestart = {screenWidth / 2.0f - 150, screenHeight / 2.0f + 50, 300, 60};
+        Rectangle btnMenu = {screenWidth / 2.0f - 150, screenHeight / 2.0f + 130, 300, 60};
+
+        bool hoverR = CheckCollisionPointRec(GetMousePosition(), btnRestart);
+        DrawRectangleRec(btnRestart, hoverR ? LIGHTGRAY : GRAY);
+        DrawText("TRY AGAIN", btnRestart.x + 80, btnRestart.y + 15, 25, BLACK);
+
+        bool hoverM = CheckCollisionPointRec(GetMousePosition(), btnMenu);
+        DrawRectangleRec(btnMenu, hoverM ? LIGHTGRAY : GRAY);
+        DrawText("MAIN MENU", btnMenu.x + 80, btnMenu.y + 15, 25, BLACK);
       }
     }
 
