@@ -71,7 +71,7 @@ void SpawnEnemy(Vector2 pos, EnemyType type, Game *game) {
     }
 }
 
-void SpawnDeathEffect(Game *game, Vector2 pos, float radius, EnemyType type) {
+void SpawnDeathEffect(Game *game, Vector2 pos, float radius, EnemyType type, float rotation) {
     for (int i = 0; i < MAX_DEATH_EFFECTS; i++) {
         if (!game->deathEffects[i].active) {
             game->deathEffects[i].pos = pos;
@@ -79,6 +79,7 @@ void SpawnDeathEffect(Game *game, Vector2 pos, float radius, EnemyType type) {
             game->deathEffects[i].maxRadius = radius * 2.5f;
             game->deathEffects[i].life = 0.5f;
             game->deathEffects[i].type = type;
+            game->deathEffects[i].rotation = rotation;//new
             game->deathEffects[i].active = true;
             break;
         }
@@ -86,37 +87,43 @@ void SpawnDeathEffect(Game *game, Vector2 pos, float radius, EnemyType type) {
 }
 
 void UpdateEnemies(Game *game, float dt) {
-  Enemy *enemies = game->enemies;
-  Player *player = &game->player;    for (int i = 0; i < MAX_ENEMIES; i++) {
+    Enemy *enemies = game->enemies;
+    Player *player = &game->player;    for (int i = 0; i < MAX_ENEMIES; i++) {
         if (enemies[i].active) {
 
-            // Обработка замедления
-            if (enemies[i].slowTimer > 0.0f) {
-                enemies[i].slowTimer -= dt;
-                if (enemies[i].slowTimer <= 0.0f) {
-                    enemies[i].speed = enemies[i].baseSpeed;
-                }
-            }
-
             // Движение к игроку
-            if (enemies[i].type == ENEMY_Triangle) {
+            Vector2 dir = Vector2Normalize(Vector2Subtract(player->pos, enemies[i].pos));
+            // угол направления движения
+            enemies[i].rotation = atan2f(dir.y, dir.x);
 
-                if (enemies[i].isSpawning) {
+
+            if (enemies[i].type == ENEMY_Triangle)
+            {
+                if (enemies[i].isSpawning)
+                {
                     enemies[i].spawnTimer += dt;
 
-                    if (enemies[i].spawnTimer >= 1.0f) {
+                    if (enemies[i].spawnTimer >= 1.0f)
+                    {
                         enemies[i].isSpawning = false;
-                        enemies[i].speed = enemies[i].baseSpeed * 2.0f;
+                    enemies[i].speed = enemies[i].baseSpeed * 2.0f;
                     }
                 }
-                else {
-                    Vector2 dir = Vector2Normalize(Vector2Subtract(player->pos, enemies[i].pos));
-                    enemies[i].pos = Vector2Add(enemies[i].pos, Vector2Scale(dir, enemies[i].speed * dt));
+                else
+                {
+                    enemies[i].pos = Vector2Add(
+                        enemies[i].pos,
+                        Vector2Scale(dir, enemies[i].speed * dt)
+                    );
                 }
-            } 
-            else {
-                Vector2 dir = Vector2Normalize(Vector2Subtract(player->pos, enemies[i].pos));
-                enemies[i].pos = Vector2Add(enemies[i].pos, Vector2Scale(dir, enemies[i].speed * dt));
+
+            }
+            else
+            {
+                enemies[i].pos = Vector2Add(
+                    enemies[i].pos,
+                    Vector2Scale(dir, enemies[i].speed * dt)
+                );
             }
 
             // Отталкивание между врагами
@@ -137,17 +144,17 @@ void UpdateEnemies(Game *game, float dt) {
                 }
             }
 
-      // Урон по башне
-      if (CheckCollisionCircles(enemies[i].pos, enemies[i].radius, player->pos,
+            // Урон по башне
+            if (CheckCollisionCircles(enemies[i].pos, enemies[i].radius, player->pos,
                                 player->radius)) {
-        player->health -= enemies[i].damage;
-        PlaySound(game->sfxTennisHit);  // Play tennis hit sound when taking damage
-        enemies[i].active = false;
-        if (player->health <= 0)
-          game->currentState = GAME_OVER;
-      }
+            player->health -= enemies[i].damage;
+            PlaySound(game->sfxTennisHit);  // Play tennis hit sound when taking damage
+            enemies[i].active = false;
+            if (player->health <= 0)
+                game->currentState = GAME_OVER;
+            }
+        }
     }
-  }
 }
 
 void UpdateDeathEffects(Game *game, float dt) {
@@ -180,19 +187,23 @@ void DrawEnemies(Game *game) {
                 DrawCircleV(enemies[i].pos, enemies[i].radius, (Color){80, 160, 255, 255});
                 break;
 
-            case ENEMY_Square_1class:
-                DrawRectangleV(
-                    (Vector2){
-                        enemies[i].pos.x - enemies[i].radius,
-                        enemies[i].pos.y - enemies[i].radius
+            case ENEMY_Square_1class:{
+                float size = enemies[i].radius * 2;
+                float angleDeg = enemies[i].rotation * RAD2DEG;
+
+                DrawRectanglePro(
+                    (Rectangle){
+                    enemies[i].pos.x,
+                    enemies[i].pos.y,
+                    size,
+                    size
                     },
-                    (Vector2){
-                        enemies[i].radius * 2,
-                        enemies[i].radius * 2
-                    },
+                    (Vector2){ size/2, size/2 },   // центр вращения
+                    angleDeg,
                     (Color){255, 150, 70, 255}
                 );
                 break;
+            }
 
             case ENEMY_Circle_2class: {
                 float pulse = 3.0f + sinf(t * 4.0f) * 2.0f;
@@ -211,20 +222,31 @@ void DrawEnemies(Game *game) {
 
             case ENEMY_Square_2class: {
                 float pulse = 3.0f + sinf(t * 4.5f) * 2.0f;
+                
+                float size = enemies[i].radius * 2;
+                float angleDeg = enemies[i].rotation * RAD2DEG;
 
-                DrawRectangleLines(
-                    enemies[i].pos.x - enemies[i].radius - pulse/2,
-                    enemies[i].pos.y - enemies[i].radius - pulse/2,
-                    enemies[i].radius * 2 + pulse,
-                    enemies[i].radius * 2 + pulse,
+                DrawRectanglePro(
+                    (Rectangle){
+                        enemies[i].pos.x,
+                        enemies[i].pos.y,
+                        size + pulse,
+                        size + pulse
+                    },
+                    (Vector2){ (size + pulse)/2, (size + pulse)/2 },
+                    angleDeg,
                     (Color){255, 0, 200, 120}
                 );
 
-                DrawRectangleLines(
-                    enemies[i].pos.x - enemies[i].radius,
-                    enemies[i].pos.y - enemies[i].radius,
-                    enemies[i].radius * 2,
-                    enemies[i].radius * 2,
+                DrawRectanglePro(
+                    (Rectangle){
+                        enemies[i].pos.x,
+                        enemies[i].pos.y,
+                        size,
+                        size
+                    },
+                    (Vector2){ size/2, size/2 },
+                    angleDeg,
                     (Color){255, 0, 255, 255}
                 );
                 break;
@@ -240,27 +262,36 @@ void DrawEnemies(Game *game) {
                     255
                 };
 
-                DrawTriangle(
-                    (Vector2){ enemies[i].pos.x,
-                               enemies[i].pos.y - enemies[i].radius * 1.6f },
+                float r = enemies[i].radius;
 
-                    (Vector2){ enemies[i].pos.x - enemies[i].radius,
-                               enemies[i].pos.y + enemies[i].radius },
+                // треугольник по умолчанию смотрит вверх → добавляем PI/2
+                float angle = enemies[i].rotation + PI/2.0f;
 
-                    (Vector2){ enemies[i].pos.x + enemies[i].radius,
-                               enemies[i].pos.y + enemies[i].radius },
+                Vector2 center = enemies[i].pos;
 
-                    triColor
-                );
+                Vector2 v1 = { 0, -r * 1.6f };
+                Vector2 v2 = { -r, r };
+                Vector2 v3 = { r, r };
 
+                v1 = Vector2Rotate(v1, angle);
+                v2 = Vector2Rotate(v2, angle);
+                v3 = Vector2Rotate(v3, angle);
+
+                v1 = Vector2Add(center, v1);
+                v2 = Vector2Add(center, v2);
+                v3 = Vector2Add(center, v3);
+
+                DrawTriangle(v1, v2, v3, triColor);
                 break;
             }
         }
     }
 }
 
-void DrawDeathEffects(Game *game) {
-    for (int i = 0; i < MAX_DEATH_EFFECTS; i++) {
+void DrawDeathEffects(Game *game)
+{
+    for (int i = 0; i < MAX_DEATH_EFFECTS; i++)
+    {
         if (!game->deathEffects[i].active) continue;
 
         float t = 1.0f - (game->deathEffects[i].life / 0.8f);
@@ -270,32 +301,58 @@ void DrawDeathEffects(Game *game) {
 
         Color c = Fade(WHITE, alpha * 0.7f);
 
-        switch (game->deathEffects[i].type) {
+        Vector2 center = game->deathEffects[i].pos;
+        float rotation = game->deathEffects[i].rotation;
+
+        switch (game->deathEffects[i].type)
+        {
             case ENEMY_Circle_1class:
             case ENEMY_Circle_2class:
-                DrawCircleLines(
-                    game->deathEffects[i].pos.x,
-                    game->deathEffects[i].pos.y,
-                    r, c
-                );
+            {
+                DrawCircleLines(center.x, center.y, r, c);
                 break;
+            }
 
             case ENEMY_Square_1class:
             case ENEMY_Square_2class:
-                DrawRectangleLines(
-                    game->deathEffects[i].pos.x - r,
-                    game->deathEffects[i].pos.y - r,
-                    r * 2, r * 2, c
-                );
+            {
+                Vector2 v1 = { -r, -r };
+                Vector2 v2 = {  r, -r };
+                Vector2 v3 = {  r,  r };
+                Vector2 v4 = { -r,  r };
+
+                v1 = Vector2Rotate(v1, rotation);
+                v2 = Vector2Rotate(v2, rotation);
+                v3 = Vector2Rotate(v3, rotation);
+                v4 = Vector2Rotate(v4, rotation);
+
+                v1 = Vector2Add(center, v1);
+                v2 = Vector2Add(center, v2);
+                v3 = Vector2Add(center, v3);
+                v4 = Vector2Add(center, v4);
+
+                DrawLineV(v1, v2, c);
+                DrawLineV(v2, v3, c);
+                DrawLineV(v3, v4, c);
+                DrawLineV(v4, v1, c);
                 break;
+            }
 
-            case ENEMY_Triangle: {
-                float r = game->deathEffects[i].radius;
-                Vector2 p = game->deathEffects[i].pos;
+            case ENEMY_Triangle:
+            {
+                float angle = rotation + PI/2.0f;
 
-                Vector2 v1 = { p.x,       p.y - r * 1.6f };
-                Vector2 v2 = { p.x - r,   p.y + r };
-                Vector2 v3 = { p.x + r,   p.y + r };
+                Vector2 v1 = { 0, -r * 1.6f };
+                Vector2 v2 = { -r, r };
+                Vector2 v3 = { r, r };
+
+                v1 = Vector2Rotate(v1, angle);
+                v2 = Vector2Rotate(v2, angle);
+                v3 = Vector2Rotate(v3, angle);
+
+                v1 = Vector2Add(center, v1);
+                v2 = Vector2Add(center, v2);
+                v3 = Vector2Add(center, v3);
 
                 DrawLineV(v1, v2, c);
                 DrawLineV(v2, v3, c);
@@ -305,4 +362,3 @@ void DrawDeathEffects(Game *game) {
         }
     }
 }
-

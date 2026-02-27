@@ -78,6 +78,8 @@ typedef struct Enemy {
     int xpDrop;//для начисления опыта 
     float spawnTimer;
     bool isSpawning;
+
+    float rotation;//что бы енеми был нацелен на плеера при спавне
 } Enemy;
 
 typedef struct Bullet {
@@ -145,6 +147,8 @@ typedef struct DeathEffect {
     float life;
     EnemyType type;
     bool active;
+
+    float rotation;//что бы енеми был нацелен на плеера при спавне
 } DeathEffect;
 
 typedef struct MuzzleFlash {
