@@ -98,7 +98,7 @@ void UpdatePlayer(Game *game, float dt) {
   float targetAngle;
 
   if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
-    target = GetMousePosition();
+    target = GetVirtualMousePos();
   } else if (targetIndex != -1) {
     target = enemies[targetIndex].pos;
   }
@@ -128,7 +128,7 @@ void UpdatePlayer(Game *game, float dt) {
   float currentRange = 0.0f;
 
   if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
-    aimDir = Vector2Normalize(Vector2Subtract(GetMousePosition(), player->pos));
+    aimDir = Vector2Normalize(Vector2Subtract(GetVirtualMousePos(), player->pos));
     shouldShoot = true;
     currentRange = player->manualRange;
   } else if (targetIndex != -1) {
@@ -166,7 +166,7 @@ void UpdatePlayer(Game *game, float dt) {
       SpawnMuzzleFlash(game, player->pos, aimDir);
       SpawnShell(game, player->pos, aimDir);
     }
-    
+
     // Play shoot sound once per shot (not per bullet)
     if (!player->shootSoundPlayed) {
       PlaySound(game->sfxTapConga);
@@ -248,7 +248,7 @@ void DrawPlayer(Game *game) {
 
   // Лазерный прицел
   if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
-    DrawLineEx(player->pos, GetMousePosition(), 2.0f, Fade(RED, 0.5f));
+    DrawLineEx(player->pos, GetVirtualMousePos(), 2.0f, Fade(RED, 0.5f));
   }
 }
 

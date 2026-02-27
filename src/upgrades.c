@@ -167,8 +167,9 @@ void ApplyUpgrade(Game *game, UpgradeID id) {
 void UpdateUpgradesMenu(Game *game) {
   UpgradeID *currentCards = game->currentCards;
 
-  int screenW = GetScreenWidth();
-  int screenH = GetScreenHeight();
+  // use virtual resolution for UI placement
+  int screenW = VIRTUAL_WIDTH;
+  int screenH = VIRTUAL_HEIGHT;
 
   int cardW = 260;
   int cardH = 320;
@@ -184,7 +185,7 @@ void UpdateUpgradesMenu(Game *game) {
   int startX = screenW / 2 - totalW / 2;
   int startY = screenH / 2 - cardH / 2;
 
-  Vector2 mouse = GetMousePosition();
+  Vector2 mouse = GetVirtualMousePos();
 
   int drawn = 0;
   for (int i = 0; i < UPGRADE_SLOTS; i++) {
@@ -207,7 +208,7 @@ void DrawUpgradesMenu(Game *game, int screenW, int screenH) {
   UpgradeDef *UPGRADES = game->upgrades;
   UpgradeID *currentCards = game->currentCards;
 
-  DrawRectangle(0, 0, screenW, screenH, Fade(BLACK, 0.75f));
+  DrawRectangle(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT, Fade(BLACK, 0.75f));
 
   DrawText("LEVEL UP!", screenW / 2 - MeasureText("LEVEL UP!", 40) / 2, 150, 40,
            GOLD);
@@ -226,7 +227,7 @@ void DrawUpgradesMenu(Game *game, int screenW, int screenH) {
   int startX = screenW / 2 - totalW / 2;
   int startY = screenH / 2 - cardH / 2;
 
-  Vector2 mouse = GetMousePosition();
+  Vector2 mouse = GetVirtualMousePos();
 
   int drawn = 0;
   for (int i = 0; i < UPGRADE_SLOTS; i++) {

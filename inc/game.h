@@ -3,6 +3,13 @@
 #include "raymath.h"
 #include <stdbool.h>
 
+// virtual resolution used for scaling
+#define VIRTUAL_WIDTH 1280
+#define VIRTUAL_HEIGHT 720
+
+// convert actual mouse coords into virtual resolution space
+Vector2 GetVirtualMousePos(void);
+
 #define MAX_ENEMIES 500
 #define MAX_BULLETS 1000
 #define MAX_GEMS 1000
@@ -13,7 +20,7 @@
 #define MAX_DEATH_EFFECTS 2000
 #define MAX_MUZZLE_FLASHES 64
 
-typedef enum GameState { PLAYING, UPGRADE, GAME_OVER } GameState;
+typedef enum GameState { MENU, SETTINGS, PLAYING, PAUSE, UPGRADE, GAME_OVER } GameState;
 
 typedef struct Player {
     Vector2 pos;
@@ -175,4 +182,16 @@ typedef struct Game {
     Sound sfxTapConga;
     Sound sfxTennisHit;
     bool gameOverSoundPlayed;  // Flag to play game over sound only once
+
+    // audio volumes
+    float musicVolume;
+    float sfxVolume;
+
+    // menu music
+    Music menuMusic;
+    bool menuMusicStarted;
+
+    // render scaling
+    RenderTexture2D renderTarget;
+    int renderMode; // 0 window, 1 fullscreen window, 2 fullscreen
 } Game;
