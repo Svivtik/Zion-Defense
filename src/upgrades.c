@@ -1,37 +1,38 @@
 #include "upgrades.h"
 #include <math.h>
+#include "database.h"
 
 void InitUpgrades(Game *game) {
   game->upgrades[0] =
-      (UpgradeDef){UP_DMG, "Power Core", "+30% Damage", {255, 100, 60, 255}};
+      (UpgradeDef){UP_DMG, translate("Power_Core_name"), translate("Power_Core_desc"), {255, 100, 60, 255}};
   game->upgrades[1] = (UpgradeDef){
-      UP_FIRERATE, "Rapid Charge", "+30% Fire Rate", {255, 210, 60, 255}};
+      UP_FIRERATE, translate("Rapid_Charge_name"), translate("Rapid_Charge_desc"), {255, 210, 60, 255}};
   game->upgrades[2] = (UpgradeDef){
-      UP_RANGE_25, "Long Reach", "+25% Range", {80, 200, 255, 255}};
+      UP_RANGE_25, translate("Long_Reach_name"), translate("Long_Reach_desc"), {80, 200, 255, 255}};
   game->upgrades[3] = (UpgradeDef){
-      UP_RANGE_50, "Sniper Scope", "+50% Range", {100, 180, 255, 255}};
+      UP_RANGE_50, translate("Sniper_Scope_name"), translate("Sniper_Scope_desc"), {100, 180, 255, 255}};
   game->upgrades[4] = (UpgradeDef){
-      UP_BULLETSPD, "Velocity Amp", "+35% Bullet Speed", {140, 255, 140, 255}};
+      UP_BULLETSPD, translate("Velocity_Amp_name"), translate("Velocity_Amp_desc"), {140, 255, 140, 255}};
   game->upgrades[5] = (UpgradeDef){
-      UP_MAXHP, "Reinforced Hull", "+80 Max HP", {80, 180, 80, 255}};
+      UP_MAXHP, translate("Reinforced_Hull_name"), translate("Reinforced_Hull_desc"), {80, 180, 80, 255}};
   game->upgrades[6] = (UpgradeDef){
-      UP_HEAL, "Emergency Repair", "Restore 60 HP", {60, 220, 120, 255}};
+      UP_HEAL, translate("Emergency_Repair_name"), translate("Emergency_Repair_desc"), {60, 220, 120, 255}};
   game->upgrades[7] = (UpgradeDef){
-      UP_PIERCE, "Drill Shot", "Bullets pierce +1 enemy", {255, 120, 255, 255}};
+      UP_PIERCE, translate("Drill_Shot_name"), translate("Drill_Shot_desc"), {255, 120, 255, 255}};
   game->upgrades[8] = (UpgradeDef){UP_DOUBLESHOT,
-                                   "Double Barrel",
-                                   "2 bullets (-20% dmg)",
+                                   translate("Double_Barrel_name"),
+                                   translate("Double_Barrel_desc"),
                                    {200, 100, 255, 255}};
   game->upgrades[9] =
-      (UpgradeDef){UP_SLOW, "Cryo Round", "Slow enemies", {100, 200, 255, 255}};
+      (UpgradeDef){UP_SLOW, translate("Cryo_Round_name"), translate("Cryo_Round_desc"), {100, 200, 255, 255}};
   game->upgrades[10] =
-      (UpgradeDef){UP_REGEN, "Bio Reactor", "+3 HP/sec", {80, 255, 160, 255}};
+      (UpgradeDef){UP_REGEN, translate("Bio_Reactor_name"), translate("Bio_Reactor_desc"), {80, 255, 160, 255}};
   game->upgrades[11] = (UpgradeDef){UP_TRIPLESHOT,
-                                    "Triple Barrel",
-                                    "3 bullets (-30% dmg)",
+                                    translate("Triple_Barrel_name"),
+                                    translate("Triple_Barrel_desc"),
                                     {255, 200, 80, 255}};
   game->upgrades[12] = (UpgradeDef){
-      UP_XPBOOST, "Data Absorb", "2x XP (1 min)", {200, 200, 60, 255}};
+      UP_XPBOOST, translate("Data_Absorb_name"), translate("Data_Absorb_desc"), {200, 200, 60, 255}};
 }
 
 int GetAvailableUpgradesCount(Game *game) {
@@ -208,9 +209,9 @@ void DrawUpgradesMenu(Game *game, int screenW, int screenH) {
   UpgradeID *currentCards = game->currentCards;
 
   DrawRectangle(0, 0, screenW, screenH, Fade(BLACK, 0.75f));
-
-  DrawText("LEVEL UP!", screenW / 2 - MeasureText("LEVEL UP!", 40) / 2, 150, 40,
-           GOLD);
+  Vector2 lvlSize = MeasureTextEx(game->font, translate("Level_UP"), 48, 1);
+  DrawTextEx(game->font, translate("Level_UP"), (Vector2) {screenW / 2 - lvlSize.x / 2, 150}, 48,
+           1, GOLD);
 
   int cardW = 260;
   int cardH = 320;
@@ -245,12 +246,15 @@ void DrawUpgradesMenu(Game *game, int screenW, int screenH) {
                                       : (Color){22, 25, 42, 255});
 
     DrawRectangleLinesEx(cardRec, 3.f, hovered ? u->col : DARKGRAY);
-
-    DrawText(u->name, cardRec.x + cardW / 2 - MeasureText(u->name, 20) / 2,
-             cardRec.y + 140, 20, u->col);
-
-    DrawText(u->desc, cardRec.x + cardW / 2 - MeasureText(u->desc, 14) / 2,
-             cardRec.y + 180, 14, LIGHTGRAY);
+    Vector2 nameSize = MeasureTextEx(game->font, u->name, 32, 1);
+    DrawTextEx(game->font, u->name, 
+          (Vector2) {cardRec.x + cardW / 2 - nameSize.x / 2, cardRec.y + 140},
+          32, 1, u->col);
+    
+    Vector2 descSize = MeasureTextEx(game->font, u->desc, 20, 1);
+    DrawTextEx(game->font, u->desc, 
+          (Vector2) {cardRec.x + cardW / 2 - descSize.x/ 2, cardRec.y + 180},
+          20, 1, LIGHTGRAY);
     drawn++;
   }
 }

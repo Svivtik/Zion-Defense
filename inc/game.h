@@ -126,5 +126,6 @@ typedef struct Game {
     UpgradeDef upgrades[UPGRADE_POOL];
     UpgradeID currentCards[UPGRADE_SLOTS];
     EnemyType type;
+    Font font;
 } Game;
 

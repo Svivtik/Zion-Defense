@@ -8,16 +8,44 @@
 #include "upgrades.h"
 #include <stdio.h>
 
+static int utf8_next(const unsigned char **s) {
+  unsigned char c = **s;
+  int cp;
+  if (c < 0x80) { cp = c; (*s) += 1; }
+  else if (c < 0xE0) { cp = (c & 0x1F) << 6  | ((*s)[1] & 0x3F); (*s) += 2; }
+  else if (c < 0xF0) { cp = (c & 0x0F) << 12 | ((*s)[1] & 0x3F) << 6 | ((*s)[2] & 0x3F); (*s) += 3; }
+  else { cp = (c & 0x07) << 18 | ((*s)[1] & 0x3F) << 12 | ((*s)[2] & 0x3F) << 6 | ((*s)[3] & 0x3F); (*s) += 4; }
+    return cp;
+}
+
+
 int main(void) {
-  Game game = {0};
-  Player *player = &game.player;
-  game.currentState = PLAYING;
-  game.debug_mode = true;
+  //імпортувати шрифт
+  int chars[1000];
+  int n = 0;
+  for (int i = 32; i <= 126; i++) chars[n++] = i;
+  const unsigned char *ukr = (const unsigned char *)
+        "АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯабвгґдеєжзиіїйклмнопрстуфхцчшщьюя";
+  while (*ukr) {
+    chars[n++] = utf8_next(&ukr);
+  }
+  if (strcmp(get_string("lang", "ua"),"en") == 0)
+    load_translations("resource/lang/en_US.lang");
+  else 
+    load_translations("resource/lang/uk_UA.lang");
+  
   const int screenWidth = 1280;
   const int screenHeight = 720;
 
   InitWindow(screenWidth, screenHeight, "Zion Defense");
   SetTargetFPS(60);
+
+
+  Game game = {0};
+  Player *player = &game.player;
+  game.currentState = PLAYING;
+  game.debug_mode = true;
+  game.font = LoadFontEx("resource/fonts/NotoSans_Condensed-Bold.ttf", 120, chars, n);
 
   InitPlayer(player, screenWidth, screenHeight);
   InitEnemies(&game);
@@ -25,17 +53,17 @@ int main(void) {
   InitGems(&game);
   InitUpgrades(&game);
 
-    //переменные для системы волн
-    float spawnTimer = 0.0f;
-    int currentWave = 1;
-    int enemiesSpawned = 0;
-    int enemiesPerWave = 10;
-    bool waveActive = true;
-    float wavePauseTimer = 0.0f;
-    float timeBetweenSpawns = 0.6f;
-    float timeBetweenWaves = 1.5f;
+  //переменные для системы волн
+  float spawnTimer = 0.0f;
+  int currentWave = 1;
+  int enemiesSpawned = 0;
+  int enemiesPerWave = 10;
+  bool waveActive = true;
+  float wavePauseTimer = 0.0f;
+  float timeBetweenSpawns = 0.6f;
+  float timeBetweenWaves = 1.5f;
 
-    float gameTime = 0.0f;
+  float gameTime = 0.0f;
 
   // Баланс монет
   int totalCoins = get_int("usermoney", 0);
@@ -242,8 +270,8 @@ int main(void) {
 
 
         //анимация waves
-        const char *waveText = TextFormat("WAVE %d", currentWave);
-        DrawText(waveText, 30, 95, 28,
+        const char *waveText = TextFormat(translate("wave"), currentWave);
+        DrawTextEx(game.font, waveText, (Vector2) {30, 95}, 28, 2,
                  (waveActive ? SKYBLUE : GRAY));
 
         // большая анимация waves
@@ -254,12 +282,13 @@ int main(void) {
             float ease = t * t * (3 - 2 * t);
 
             int fontSize = (int)(28 + (120 - 28) * ease);
-            int centerX = screenWidth / 2 - MeasureText(waveText, fontSize) / 2;
-            int centerY = screenHeight / 2 - fontSize / 2;
+            Vector2 textSize = MeasureTextEx(game.font, waveText, fontSize, 2);
+            int centerX = screenWidth / 2 - textSize.x / 2;
+            int centerY = screenHeight / 2 - textSize.y / 2;
 
             Color col = SKYBLUE;
             col.a = (unsigned char)(255 * (1.0f - t));
-            DrawText(waveText, centerX, centerY, fontSize, col);
+            DrawTextEx(game.font, waveText, (Vector2) {centerX, centerY}, fontSize, 2, col);
         }
     
       if (game.currentState != GAME_OVER) {
@@ -282,24 +311,28 @@ int main(void) {
       DrawUpgradesMenu(&game, screenWidth, screenHeight);
 
     if (game.currentState == GAME_OVER) {
+      Vector2 goSize = MeasureTextEx(game.font, translate("Game_Over"),80, 1); 
       DrawRectangle(0, 0, screenWidth, screenHeight, Fade(MAROON, 0.7f));
-      DrawText("GAME OVER", screenWidth / 2 - MeasureText("GAME OVER", 60) / 2,
-               screenHeight / 2 - 30, 60, WHITE);
+      DrawTextEx(game.font, translate("Game_Over"), 
+          (Vector2) {screenWidth / 2 - goSize.x / 2,
+               screenHeight / 2 - 30}, 80, 1, WHITE);
 
       // Підрахунок часу після смерті
       int minutes = (int)gameTime / 60;
       int seconds = (int)gameTime % 60;
       const char *timeText =
-          TextFormat("Time Survived: %02d:%02d", minutes, seconds);
-      DrawText(timeText, screenWidth / 2 - MeasureText(timeText, 30) / 2,
-               screenHeight / 2 + 50, 30, WHITE);
+          TextFormat(translate("Time_survived"), minutes, seconds);
+      Vector2 timeSize = MeasureTextEx(game.font, timeText, 40, 1);
+      DrawTextEx(game.font, timeText, 
+              (Vector2) {screenWidth / 2 - timeSize.x / 2,
+              screenHeight / 2 + 50}, 40, 1, WHITE);
     }
 
     EndDrawing();
   }
 
   UnloadTexture(player->texture);
-
+  UnloadFont(game.font);
   CloseWindow();
   return 0;
 }

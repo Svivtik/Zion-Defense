@@ -1,6 +1,7 @@
 #include "player.h"
 #include "bullets.h"
 #include "upgrades.h"
+#include "database.h"
 #include <math.h>
 
 static float AngleDifference(float a, float b) {
@@ -186,17 +187,17 @@ void DrawPlayerUI(Game *game) {
   DrawRectangle(20, 20,
                 (int)((player->health / (float)player->maxHealth) * 200), 20,
                 LIME);
-  DrawText(TextFormat("HP: %d/%d", player->health, player->maxHealth), 25, 22,
-           16, WHITE);
+  DrawTextEx(game->font, TextFormat(translate("HP"), player->health, player->maxHealth), (Vector2) {25, 22},
+           16, 1, WHITE);
 
   // Опыт
   DrawRectangle(20, 50, 200, 20, DARKGRAY);
   DrawRectangle(20, 50,
                 (int)((player->exp / (float)player->expToNextLevel) * 200), 20,
                 SKYBLUE);
-  DrawText(TextFormat("XP: %d/%d", player->exp, player->expToNextLevel), 25, 52,
-           16, WHITE);
-  DrawText(TextFormat("LVL: %d", player->level), 230, 50, 20, SKYBLUE);
+  DrawTextEx(game->font, TextFormat(translate("XP"), player->exp, player->expToNextLevel), (Vector2) {25, 52},
+           16, 1, WHITE);
+  DrawTextEx(game->font, TextFormat(translate("LVL"), player->level), (Vector2) {230, 50}, 20, 1, SKYBLUE);
 
   // Статистика (для дебаг режима)
   if (game->debug_mode) {

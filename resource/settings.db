@@ -1,3 +1,4 @@
 username:string=User
-usermoney:int=3020
-alltimeusermoney:int=3020
+usermoney:int=3488
+alltimeusermoney:int=3488
+lang:string=ua
