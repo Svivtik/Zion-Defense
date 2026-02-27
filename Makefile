@@ -15,7 +15,7 @@ ifeq ($(OS),Windows_NT)
     EXT = .exe
     MKDIR = mkdir
 else
-    LDFLAGS = -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
+    LDFLAGS = -lraylib -lGL -lm -lpthread -ldl -lrt -lX11 -lssl -lcrypto
     RM = rm -rf
     EXT =
     MKDIR = mkdir -p
