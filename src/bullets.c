@@ -1,3 +1,4 @@
+#include "enemies.h"
 #include "bullets.h"
 #include "gems.h"
 
@@ -70,6 +71,11 @@ void UpdateBulletsAndCollisions(int screenW, int screenH, float dt, Game *game) 
         if (enemies[e].health <= 0) {
           enemies[e].active = false;
           SpawnGem(game, enemies[e].pos, 50);
+          
+          SpawnDeathEffect(game, enemies[e].pos, enemies[e].radius, enemies[e].type);
+          SpawnDeathEffect(game, enemies[e].pos, (enemies[e].radius - 1.0f), enemies[e].type);
+          SpawnDeathEffect(game, enemies[e].pos, (enemies[e].radius - 2.5f), enemies[e].type);
+          SpawnDeathEffect(game, enemies[e].pos, (enemies[e].radius - 4.5), enemies[e].type);
         }
         break;
       }
@@ -84,3 +90,5 @@ void DrawBullets(Game *game) {
       DrawCircleV(bullets[i].pos, bullets[i].radius, bullets[i].color);
   }
 }
+
+

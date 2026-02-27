@@ -9,6 +9,9 @@
 #define TOTAL_UPGRADES 13
 #define UPGRADE_POOL 13
 #define UPGRADE_SLOTS 3
+#define MAX_SHELLS 1000
+#define MAX_DEATH_EFFECTS 2000
+#define MAX_MUZZLE_FLASHES 64
 
 typedef enum GameState { PLAYING, UPGRADE, GAME_OVER } GameState;
 
@@ -114,6 +117,33 @@ typedef struct {
   Color col;
 } UpgradeDef;
 
+typedef struct Shell {
+    Vector2 pos;
+    Vector2 vel;
+    float rotation;
+    float rotSpeed;
+    float life;
+    bool active;
+} Shell;
+
+typedef struct DeathEffect {
+    Vector2 pos;
+    float radius;
+    float maxRadius;
+    float life;
+    EnemyType type;
+    bool active;
+} DeathEffect;
+
+typedef struct MuzzleFlash {
+    Vector2 pos;
+    float rotation;
+    float life;
+    float maxLife;
+    float scale;
+    bool active;
+} MuzzleFlash;
+
 typedef struct Game {
     Player player;
     Enemy enemies[MAX_ENEMIES];
@@ -125,5 +155,9 @@ typedef struct Game {
     UpgradeDef upgrades[UPGRADE_POOL];
     UpgradeID currentCards[UPGRADE_SLOTS];
     EnemyType type;
+    Shell shells[MAX_SHELLS];
+    DeathEffect deathEffects[MAX_DEATH_EFFECTS];
+    MuzzleFlash muzzleFlashes[MAX_MUZZLE_FLASHES];
+    Texture2D muzzleFlashTex;
 } Game;
 

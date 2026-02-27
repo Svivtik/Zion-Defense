@@ -1,11 +1,42 @@
 #include "player.h"
 #include "bullets.h"
 #include "upgrades.h"
+#include "shells.h"
 #include <math.h>
 
 static float AngleDifference(float a, float b) {
     float diff = fmodf(b - a + 180.0f, 360.0f) - 180.0f;
     return diff;
+}
+
+void SpawnMuzzleFlash(Game *game, Vector2 gunPos, Vector2 aimDir)
+{
+    for (int i = 0; i < MAX_MUZZLE_FLASHES; i++)
+    {
+        if (!game->muzzleFlashes[i].active)
+        {
+            if (Vector2Length(aimDir) < 0.01f) return;
+            aimDir = Vector2Normalize(aimDir);
+
+            // Смещение к дулу
+            float muzzleOffset = 72.0f;
+
+            Vector2 muzzlePos = Vector2Add(
+                gunPos,
+                Vector2Scale(aimDir, muzzleOffset)
+            );
+
+            game->muzzleFlashes[i].pos = muzzlePos;
+            game->muzzleFlashes[i].rotation =
+                atan2f(aimDir.y, aimDir.x) * RAD2DEG;
+
+            game->muzzleFlashes[i].life = 0.06f;
+            game->muzzleFlashes[i].maxLife = 0.06f;
+            game->muzzleFlashes[i].scale = 0.7f;
+            game->muzzleFlashes[i].active = true;
+            break;
+        }
+    }
 }
 
 void InitPlayer(Player *player, int screenWidth, int screenHeight) {
@@ -116,14 +147,23 @@ void UpdatePlayer(Game *game, float dt) {
                   currentRange, player->baseDamage, YELLOW);
       ShootBullet(game, player->pos, Vector2Rotate(aimDir, 0.2f),
                   currentRange, player->baseDamage, YELLOW);
+      SpawnMuzzleFlash(game, player->pos, aimDir);
+      SpawnShell(game, player->pos, aimDir);
+      SpawnShell(game, player->pos, aimDir);
+      SpawnShell(game, player->pos, aimDir);
     } else if (player->hasDoubleShot) {
       ShootBullet(game, player->pos, Vector2Rotate(aimDir, -0.1f),
                   currentRange, player->baseDamage, YELLOW);
       ShootBullet(game, player->pos, Vector2Rotate(aimDir, 0.1f),
                   currentRange, player->baseDamage, YELLOW);
+      SpawnMuzzleFlash(game, player->pos, aimDir);
+      SpawnShell(game, player->pos, aimDir);
+      SpawnShell(game, player->pos, aimDir);
     } else {
       ShootBullet(game, player->pos, aimDir, currentRange, player->baseDamage,
                   YELLOW);
+      SpawnMuzzleFlash(game, player->pos, aimDir);
+      SpawnShell(game, player->pos, aimDir);
     }
     player->shootTimer = 0.0f;
   }
@@ -147,6 +187,25 @@ void UpdatePlayer(Game *game, float dt) {
       player->xpMultiplier = 1.0f; // Возвращение базового множителя опыта
     }
   }
+}
+
+void UpdateMuzzleFlashes(Game *game, float dt)
+{
+    for (int i = 0; i < MAX_MUZZLE_FLASHES; i++)
+    {
+        MuzzleFlash *m = &game->muzzleFlashes[i];
+        if (!m->active) continue;
+
+        m->life -= dt;
+
+        // лёгкое увеличение для эффекта взрыва
+        m->scale += 4.0f * dt;
+
+        if (m->life <= 0.0f)
+        {
+            m->active = false;
+        }
+    }
 }
 
 void DrawPlayer(Game *game) {
@@ -173,6 +232,49 @@ void DrawPlayer(Game *game) {
   if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
     DrawLineEx(player->pos, GetMousePosition(), 2.0f, Fade(RED, 0.5f));
   }
+}
+
+void DrawMuzzleFlashes(Game *game)
+{
+    for (int i = 0; i < MAX_MUZZLE_FLASHES; i++)
+    {
+        MuzzleFlash *m = &game->muzzleFlashes[i];
+        if (!m->active) continue;
+
+        // Нормализованное время жизни (0-1)
+        float t = m->life / m->maxLife;
+
+        // Быстрое затухание
+        Color color = Fade(WHITE, t);
+
+        // Используем небольшой размер, а не размер текстуры
+        float size = 64.0f * m->scale; // базовый размер вспышки
+
+        Rectangle source = {
+            0, 0,
+            (float)game->muzzleFlashTex.width,
+            (float)game->muzzleFlashTex.height
+        };
+
+        Rectangle dest = {
+            m->pos.x,
+            m->pos.y,
+            size,
+            size
+        };
+
+        // центр текстуры
+        Vector2 origin = { size / 2.0f, size / 2.0f };
+
+        DrawTexturePro(
+            game->muzzleFlashTex,
+            source,
+            dest,
+            origin,
+            m->rotation,
+            color
+        );
+    }
 }
 
 void DrawPlayerUI(Game *game) {

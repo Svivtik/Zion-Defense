@@ -5,6 +5,7 @@
 #include "player.h"
 #include "raylib.h"
 #include "upgrades.h"
+#include "shells.h"
 #include <stdio.h>
 
 int main(void) {
@@ -19,6 +20,7 @@ int main(void) {
     SetTargetFPS(60);
 
     InitPlayer(player, screenWidth, screenHeight);
+    game.muzzleFlashTex = LoadTexture("resource/img/muzzle_flash.png");
     InitEnemies(&game);
     InitBullets(&game);
     InitGems(&game);
@@ -190,7 +192,10 @@ int main(void) {
           UpdatePlayer(&game, dt);
           UpdateBulletsAndCollisions(screenWidth, screenHeight, dt, &game);
           UpdateEnemies(&game, dt);
+          UpdateDeathEffects(&game, dt);
           UpdateGems(&game, dt);
+          UpdateMuzzleFlashes(&game, dt);
+          UpdateShells(&game, dt);
         } else if (game.currentState == UPGRADE) {
           UpdateUpgradesMenu(&game);
         } else if (game.currentState == GAME_OVER) {
@@ -226,8 +231,11 @@ int main(void) {
             game.currentState == GAME_OVER) {
           DrawGems(&game);
           DrawEnemies(&game);
+          DrawDeathEffects(&game);
           DrawBullets(&game);
           DrawPlayer(&game);
+          DrawShells(&game);
+          DrawMuzzleFlashes(&game);
           DrawPlayerUI(&game);
           
           DrawText(TextFormat("WAVE %d", currentWave),
@@ -273,6 +281,7 @@ int main(void) {
     }
 
     UnloadTexture(player->texture);
+    UnloadTexture(game.muzzleFlashTex);
 
     CloseWindow();
     return 0;
