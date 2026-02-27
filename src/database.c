@@ -57,7 +57,7 @@ static void write_str(int fd, const char *s) {
 }
 
 //повертає кількість імпортованих обєктів або -1 при помилці
-static int load_db(const char *filename, t_entry *db, const int size) {
+int load_db(const char *filename, t_entry *db, const int size) {
     int fd = open(filename,O_RDONLY);
     if (fd < 0)
         return -1;
@@ -212,9 +212,8 @@ int set_int(const char *id, int value) {
     return save_db("resource/settings.db",db);
 }
 
-//повертає int згідно id, якщо не знайдено повертає default value;
-int get_int(const char *id, const int default_value) {
-    t_entry *db = load_settings();
+//повертає int згідно id з наданої db, якщо не знайдено повертає default value;
+int get_int_from_db(const char *id, const int default_value, t_entry *db) {
     t_entry *entry;
 
     if (!db)
@@ -224,10 +223,8 @@ int get_int(const char *id, const int default_value) {
         return entry->value.integer;
     return default_value;
 }
-
-//повертає string згідно id, якщо не знайдено повертає default value;
-const char *get_string(const char *id, const char *default_value) {
-    t_entry *db = load_settings();
+//повертає string згідно id з наданої db, якщо не знайдено повертає default value;
+const char *get_string_from_db(const char *id, const char *default_value, t_entry *db) {
     t_entry *entry;
 
     if (!db)
@@ -236,6 +233,16 @@ const char *get_string(const char *id, const char *default_value) {
     if (entry && entry->type == TYPE_STRING)
         return entry->value.string;
     return default_value;
+}
+
+//повертає int згідно id з settings, якщо не знайдено повертає default value;
+int get_int(const char *id, const int default_value) {
+    return(get_int_from_db(id, default_value, load_settings()));
+}
+
+//повертає string згідно id з settings, якщо не знайдено повертає default value;
+const char *get_string(const char *id, const char *default_value) {
+    return(get_string_from_db(id, default_value, load_settings()));
 }
 
 //-----------------------------переклад----------------------------------
