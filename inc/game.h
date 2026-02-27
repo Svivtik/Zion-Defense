@@ -7,8 +7,9 @@
 #define MAX_BULLETS 1000
 #define MAX_GEMS 1000
 #define TOTAL_UPGRADES 13
+#define MAX_PARTICLES 200
 
-typedef enum GameState { PLAYING, UPGRADE, GAME_OVER } GameState;
+typedef enum GameState { MAIN_MENU, PLAYING, UPGRADE, GAME_OVER, VICTORY_PROMPT } GameState;
 
 typedef struct Player {
   Vector2 pos;
@@ -25,6 +26,7 @@ typedef struct Player {
   int level;
   Texture2D texture;
   float angle;
+  float screenShakeTimer;
   float autoRotationSpeed;
   bool hasPierce;
   bool hasDoubleShot;
@@ -43,7 +45,7 @@ typedef struct Player {
   bool hasUpgrade[32];
   int upgradesCollected;
 } Player;
-//new
+
 typedef enum EnemyType {
     ENEMY_Square_1class,
     ENEMY_Circle_1class,
@@ -86,6 +88,15 @@ typedef struct Gem {
   float radius;
   bool active;
 } Gem;
+
+typedef struct Particle {
+  Vector2 pos;
+  Vector2 speed;
+  Color color;
+  float life;
+  float size;
+  bool active;
+} Particle;
 
 // Экстерны (глобальные массивы). Сама память будет выделена в main.c
 extern Enemy enemies[MAX_ENEMIES];

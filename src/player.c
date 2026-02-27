@@ -39,11 +39,13 @@ void InitPlayer(Player *player, int screenWidth, int screenHeight) {
   }
 }
 
-void UpdatePlayer(Player *player, float dt) {
+void UpdatePlayer(Player *player, float dt, Boss *boss) {
 
   // Поиск ближайшей цели (авто-аим)
   float minDistance = player->autoRange;
   int targetIndex = -1;
+  bool targetIsBoss = false;
+
   for (int i = 0; i < MAX_ENEMIES; i++) {
     if (enemies[i].active) {
       float dist = Vector2Distance(player->pos, enemies[i].pos);
@@ -54,12 +56,21 @@ void UpdatePlayer(Player *player, float dt) {
     }
   }
 
-  // Вращение башни (на цель)
+  if(targetIndex == -1 && boss->active && boss->pathState != BOSS_SPAWNING) {
+    float distToBoss =Vector2Distance(player->pos, boss->pos);
+    if ((distToBoss - boss->radius) < minDistance) {
+      minDistance = distToBoss - player->autoRange;
+      targetIsBoss = true;
+    }
+  }
+
   Vector2 target;
   if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
     target = GetMousePosition();
   } else if (targetIndex != -1) {
     target = enemies[targetIndex].pos;
+  } else if (targetIsBoss) {
+    target = boss->pos;
   }
 
   Vector2 direction;
@@ -69,8 +80,7 @@ void UpdatePlayer(Player *player, float dt) {
   if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
     player->angle = targetAngle;
   } else {
-    player->angle += (targetAngle - player->angle) * player->autoRotationSpeed *
-                     GetFrameTime();
+    player->angle += (targetAngle - player->angle) * player->autoRotationSpeed * GetFrameTime();
   }
 
   // Направление стрельбы
@@ -83,8 +93,11 @@ void UpdatePlayer(Player *player, float dt) {
     shouldShoot = true;
     currentRange = player->manualRange;
   } else if (targetIndex != -1) {
-    aimDir = Vector2Normalize(
-        Vector2Subtract(enemies[targetIndex].pos, player->pos));
+    aimDir = Vector2Normalize(Vector2Subtract(enemies[targetIndex].pos, player->pos));
+    shouldShoot = true;
+    currentRange = player->autoRange;
+  } else if (targetIsBoss) {
+    aimDir = Vector2Normalize(Vector2Subtract(boss->pos, player->pos));
     shouldShoot = true;
     currentRange = player->autoRange;
   }
