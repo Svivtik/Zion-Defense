@@ -288,6 +288,8 @@ int main(void) {
           }
         }
       }
+    } else if (game.currentState == UPGRADE) {
+      UpdateUpgradesMenu(&game);
     } else if (game.currentState == PLAYING) {
       // Скидаємо прапор видачі монет, коли починається нова гра
       coinsAwarded = false;
