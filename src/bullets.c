@@ -1,3 +1,4 @@
+#include "enemies.h"
 #include "bullets.h"
 #include "gems.h"
 
@@ -83,6 +84,11 @@ void UpdateBulletsAndCollisions(int screenW, int screenH, float dt,
           enemies[e].active = false;
           PlaySound(game->sfxCrunch);  // Play crunch sound when enemy dies
           SpawnGem(game, enemies[e].pos, enemies[e].xpDrop);
+          
+          SpawnDeathEffect(game, enemies[e].pos, enemies[e].radius, enemies[e].type);
+          SpawnDeathEffect(game, enemies[e].pos, (enemies[e].radius - 1.0f), enemies[e].type);
+          SpawnDeathEffect(game, enemies[e].pos, (enemies[e].radius - 2.5f), enemies[e].type);
+          SpawnDeathEffect(game, enemies[e].pos, (enemies[e].radius - 4.5), enemies[e].type);
         }
         break;
       }
@@ -113,3 +119,5 @@ void DrawBullets(Game *game) {
                      (Vector2){size.x/2, size.y/2}, angle, bullets[i].color);
   }
 }
+
+
