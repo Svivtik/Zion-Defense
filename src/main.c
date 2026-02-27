@@ -19,6 +19,20 @@ int main(void) {
   InitWindow(screenWidth, screenHeight, "Zion Defense");
   SetTargetFPS(60);
 
+  InitAudioDevice();
+  game.levelMusic = LoadMusicStream("resource/sounds/Zion-Defense-GT2-Soundtracks/Zion-Defense-GT2-Soundtrack-Levels.mp3");
+  game.levelMusic.looping = true;
+  game.levelMusicStarted = false;
+  
+  // Load sound effects
+  game.sfxCoin = LoadSound("resource/sounds/Zion-Defense-GT2-sounds/Coin.wav");
+  game.sfxCrunch = LoadSound("resource/sounds/Zion-Defense-GT2-sounds/Crunch.wav");
+  game.sfxMagicSpell = LoadSound("resource/sounds/Zion-Defense-GT2-sounds/Magic Spell.wav");
+  game.sfxOops = LoadSound("resource/sounds/Zion-Defense-GT2-sounds/Oops.wav");
+  game.sfxTapConga = LoadSound("resource/sounds/Zion-Defense-GT2-sounds/Tap Conga.wav");
+  game.sfxTennisHit = LoadSound("resource/sounds/Zion-Defense-GT2-sounds/Tennis Hit.wav");
+  game.gameOverSoundPlayed = false;
+
   InitPlayer(player, screenWidth, screenHeight);
   InitEnemies(&game);
   InitBullets(&game);
@@ -72,6 +86,13 @@ int main(void) {
     	spawnTimer += dt;
     	if (waveActive)
     	{
+    	    // Включаем музыку уровня при начале первой волны
+    	    if (!game.levelMusicStarted)
+    	    {
+    	        PlayMusicStream(game.levelMusic);
+    	        game.levelMusicStarted = true;
+    	    }
+
 	    	if (spawnTimer >= timeBetweenSpawns && enemiesSpawned < enemiesPerWave)
 	    	{
 		    	Vector2 spawnPos;
@@ -226,11 +247,20 @@ int main(void) {
         TraceLog(LOG_INFO,
                  "COINS EARNED: %d. TOTAL COINS: %d. ALL-TIME COINS: %d",
                  earnedCoins, totalCoins, allTimeCoins);
+        
+        // Play game over sound once
+        if (!game.gameOverSoundPlayed) {
+          PlaySound(game.sfxOops);
+          game.gameOverSoundPlayed = true;
+        }
       }
     }
 
     BeginDrawing();
     ClearBackground((Color){15, 15, 20, 255});
+
+    // Обновляем музыку каждый кадр
+    UpdateMusicStream(game.levelMusic);
 
         if (game.currentState == PLAYING || game.currentState == UPGRADE ||
             game.currentState == GAME_OVER) {
@@ -299,6 +329,16 @@ int main(void) {
   }
 
   UnloadTexture(player->texture);
+
+  // Unload sounds
+  UnloadSound(game.sfxCoin);
+  UnloadSound(game.sfxCrunch);
+  UnloadSound(game.sfxMagicSpell);
+  UnloadSound(game.sfxOops);
+  UnloadSound(game.sfxTapConga);
+  UnloadSound(game.sfxTennisHit);
+  UnloadMusicStream(game.levelMusic);
+  CloseAudioDevice();
 
   CloseWindow();
   return 0;

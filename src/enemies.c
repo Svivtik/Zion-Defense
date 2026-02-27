@@ -127,6 +127,7 @@ void UpdateEnemies(Game *game, float dt) {
       if (CheckCollisionCircles(enemies[i].pos, enemies[i].radius, player->pos,
                                 player->radius)) {
         player->health -= enemies[i].damage;
+        PlaySound(game->sfxTennisHit);  // Play tennis hit sound when taking damage
         enemies[i].active = false;
         if (player->health <= 0)
           game->currentState = GAME_OVER;

@@ -70,6 +70,7 @@ void UpdateBulletsAndCollisions(int screenW, int screenH, float dt,
 
         if (enemies[e].health <= 0) {
           enemies[e].active = false;
+          PlaySound(game->sfxCrunch);  // Play crunch sound when enemy dies
           SpawnGem(game, enemies[e].pos, enemies[e].xpDrop);
         }
         break;

@@ -32,13 +32,14 @@ void InitPlayer(Player *player, int screenWidth, int screenHeight) {
   player->hasTripleShot = false;
   player->xpMultiplier = 1.0f;
   player->xpBoostTimer = 0.0f;
-  player->autoRange = 150.0f;
+  player->autoRange = 200.0f;
   player->manualRange = 300.0f;
-  player->baseAutoRange = 150.0f;
+  player->baseAutoRange = 200.0f;
   player->baseManualRange = 300.0f;
   player->hasRange25 = false;
   player->hasRange50 = false;
   player->upgradesCollected = 0;
+  player->shootSoundPlayed = false;
   for (int i = 0; i < 32; i++) {
     player->hasUpgrade[i] = false;
   }
@@ -112,20 +113,28 @@ void UpdatePlayer(Game *game, float dt) {
     if (player->hasTripleShot) {
       ShootBullet(game, player->pos, aimDir, currentRange, player->baseDamage,
                   YELLOW);
-      ShootBullet(game, player->pos, Vector2Rotate(aimDir, -0.2f), currentRange,
+      ShootBullet(game, player->pos, Vector2Rotate(aimDir, -0.15f), currentRange,
                   player->baseDamage, YELLOW);
-      ShootBullet(game, player->pos, Vector2Rotate(aimDir, 0.2f), currentRange,
+      ShootBullet(game, player->pos, Vector2Rotate(aimDir, 0.15f), currentRange,
                   player->baseDamage, YELLOW);
     } else if (player->hasDoubleShot) {
-      ShootBullet(game, player->pos, Vector2Rotate(aimDir, -0.1f), currentRange,
+      ShootBullet(game, player->pos, Vector2Rotate(aimDir, -0.075f), currentRange,
                   player->baseDamage, YELLOW);
-      ShootBullet(game, player->pos, Vector2Rotate(aimDir, 0.1f), currentRange,
+      ShootBullet(game, player->pos, Vector2Rotate(aimDir, 0.075f), currentRange,
                   player->baseDamage, YELLOW);
     } else {
       ShootBullet(game, player->pos, aimDir, currentRange, player->baseDamage,
                   YELLOW);
     }
+    // Play shoot sound once per shot (not per bullet)
+    if (!player->shootSoundPlayed) {
+      PlaySound(game->sfxTapConga);
+      player->shootSoundPlayed = true;
+    }
     player->shootTimer = 0.0f;
+  } else if (player->shootTimer < player->shootCooldown) {
+    // Reset the flag when cooldown period is active
+    player->shootSoundPlayed = false;
   }
 
   // Автореген хп

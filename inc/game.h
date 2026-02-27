@@ -44,6 +44,7 @@ typedef struct Player {
     bool hasRange50;
     bool hasUpgrade[32];
     int upgradesCollected;
+    bool shootSoundPlayed;  // Flag to play shoot sound only once per shot
 } Player;
 //new
 typedef enum EnemyType {
@@ -126,5 +127,16 @@ typedef struct Game {
     UpgradeDef upgrades[UPGRADE_POOL];
     UpgradeID currentCards[UPGRADE_SLOTS];
     EnemyType type;
+    Music levelMusic;
+    bool levelMusicStarted;
+    
+    // Sound effects
+    Sound sfxCoin;
+    Sound sfxCrunch;
+    Sound sfxMagicSpell;
+    Sound sfxOops;
+    Sound sfxTapConga;
+    Sound sfxTennisHit;
+    bool gameOverSoundPlayed;  // Flag to play game over sound only once
 } Game;
 

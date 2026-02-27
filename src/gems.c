@@ -31,12 +31,19 @@ void UpdateGems(Game *game, float dt) {
         gems[i].active = false;
 
         player->exp += (int)(gems[i].value * player->xpMultiplier);
+        
+        // Play coin sound when collecting XP
+        PlaySound(game->sfxCoin);
 
         // Проверка на Level Up
         if (player->exp >= player->expToNextLevel) {
           player->level++;
           player->exp -= player->expToNextLevel;
           player->expToNextLevel = (int)(player->expToNextLevel * 1.5f);
+          
+          // Play magic spell sound when leveling up
+          PlaySound(game->sfxMagicSpell);
+          
           RollUpgrades(game);
           game->currentState = UPGRADE;
         }
