@@ -46,10 +46,10 @@ get_string/get_int: вертають int/string відповідного id, я�
 set_string/set_string: записують в базу даних наданий value за наданим id. Повертають 0 при успіху, -1 при невдачі
 */
 
-//повертає string За id, якщо не знайдено повертає default value;
+//повертає string згідно id з settings, якщо не знайдено повертає default value;
 const char *get_string(const char *id, const char *default_value);
 
-//повертає int за id, якщо не знайдено повертає default value;
+//повертає int згідно id з settings, якщо не знайдено повертає default value;
 int get_int(const char *id, const int default_value);
 
 //встановлює string за вказиним id, повертає 0 якщо все ок або -1 якщо ні
@@ -57,3 +57,12 @@ int set_string(const char *id, const char *value);
 
 //встановлює int за вказиним id, повертає 0 якщо все ок або -1 якщо ні
 int set_int(const char *id, int value);
+
+//повертає кількість імпортованих обєктів або -1 при помилці
+int load_db(const char *filename, t_entry *db, const int size);
+
+//повертає string згідно id з наданої db, якщо не знайдено повертає default value;
+const char *get_string_from_db(const char *id, const char *default_value, t_entry *db);
+
+//повертає int згідно id з наданої db, якщо не знайдено повертає default value;
+int get_int_from_db(const char *id, const int default_value, t_entry *db);
