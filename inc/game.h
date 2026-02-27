@@ -83,6 +83,9 @@ typedef struct Bullet {
     int hitCount;
     Vector2 startPos;
     float maxDist;
+    // trail positions for ghosting effect
+    Vector2 trail[5];
+    int trailLen;
 } Bullet;
 typedef struct Gem {
     Vector2 pos;

@@ -9,14 +9,17 @@ void InitBullets(Game *game) {
 
 void ShootBullet(Game *game, Vector2 pos, Vector2 dir, float maxDist,
                  int damage, Color color) {
+  (void)color; // unused, bullets are always white-gray
   Player *p = &game->player;
   Bullet *bullets = game->bullets;
   for (int i = 0; i < MAX_BULLETS; i++) {
     if (!bullets[i].active) {
+      // default to white-gray color regardless of passed parameter
+      Color bulletColor = (Color){220, 220, 220, 255};
       bullets[i] = (Bullet){
           pos,   dir,    600.0f,       5.0f,       damage,
-          color, true,   p->hasPierce, p->hasSlow, p->hasPierce ? 2 : 1,
-          pos,   maxDist};
+          bulletColor, true,   p->hasPierce, p->hasSlow, p->hasPierce ? 2 : 1,
+          pos,   maxDist, {{0}}, 0};
       break;
     }
   }
@@ -33,6 +36,14 @@ void UpdateBulletsAndCollisions(int screenW, int screenH, float dt,
     // Полет
     bullets[b].pos = Vector2Add(
         bullets[b].pos, Vector2Scale(bullets[b].dir, bullets[b].speed * dt));
+
+    // shift trail after moving so it stays synced with bullet
+    if (bullets[b].trailLen < 5) bullets[b].trailLen++;
+    for(int ti = bullets[b].trailLen - 1; ti > 0; ti--) {
+      bullets[b].trail[ti] = bullets[b].trail[ti-1];
+    }
+    bullets[b].trail[0] = bullets[b].pos;
+
     if (bullets[b].pos.x < 0 || bullets[b].pos.x > screenW ||
         bullets[b].pos.y < 0 || bullets[b].pos.y > screenH) {
       bullets[b].active = false;
@@ -82,7 +93,23 @@ void UpdateBulletsAndCollisions(int screenW, int screenH, float dt,
 void DrawBullets(Game *game) {
   Bullet *bullets = game->bullets;
   for (int i = 0; i < MAX_BULLETS; i++) {
-    if (bullets[i].active)
-      DrawCircleV(bullets[i].pos, bullets[i].radius, bullets[i].color);
+    if (!bullets[i].active) continue;
+
+    // draw trail ghosting
+    for (int t = 0; t < bullets[i].trailLen; t++) {
+      float alpha = 255 * (1.0f - (float)t / bullets[i].trailLen);
+      Color c = bullets[i].color;
+      c.a = (unsigned char)alpha;
+      DrawCircleV(bullets[i].trail[t], bullets[i].radius, c);
+    }
+
+    // draw elongated bullet
+    float angle = atan2f(bullets[i].dir.y, bullets[i].dir.x) * RAD2DEG;
+    // shorten bullet body to avoid looking like two overlapping circles
+    Vector2 size = {bullets[i].radius * 1.5f, bullets[i].radius};
+    DrawRectanglePro((Rectangle){bullets[i].pos.x - size.x/2,
+                                  bullets[i].pos.y - size.y/2,
+                                  size.x, size.y},
+                     (Vector2){size.x/2, size.y/2}, angle, bullets[i].color);
   }
 }
