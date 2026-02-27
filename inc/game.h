@@ -117,15 +117,6 @@ typedef struct Particle {
   bool active;
 } Particle;
 
-typedef struct Particle {
-  Vector2 pos;
-  Vector2 speed;
-  Color color;
-  float life;
-  float size;
-  bool active;
-} Particle;
-
 // СИСТЕМА КАРТОЧЕК УЛУЧШЕНИЙ
 
 typedef enum {

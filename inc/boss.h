@@ -55,6 +55,6 @@ typedef struct {
 }   Boss;
 
 void InitBoss(Boss *boss, BossType type);
-bool UpdateBoss(Boss *boss, Player *player, float dt);
+bool UpdateBoss(Game *game, Boss *boss, Player *player, float dt);
 void DrawBoss(Boss *boss);
 void DrawBossUI(Boss *boss, int screenWidth);

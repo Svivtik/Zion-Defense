@@ -27,10 +27,6 @@ void SpawnConfetti(Particle *confetti, Vector2 pos) {
     }
 }
 
-// virtual resolution constants
-#define VIRTUAL_WIDTH 1280
-#define VIRTUAL_HEIGHT 720
-
 // apply a render mode: 0=windowed,1=borderless window,2=exclusive fullscreen
 static void ApplyRenderMode(int mode) {
     static bool borderlessActive = false;
@@ -179,7 +175,6 @@ int main(void) {
   bool waveAnimActive = true;
 
   float globalTimer = 0.0f;
-  float spawnRate = 1.0f;
 
   while (!WindowShouldClose()) {
     float dt = GetFrameTime();
@@ -464,13 +459,13 @@ int main(void) {
 		    }
 	    }
     }
-    if (UpdateBoss(&boss, &player, dt)) {
+    if (UpdateBoss(&game, &boss, player, dt)) {
         bossesDefeated++;
         SpawnConfetti(confetti, boss.pos);
-        game.screenShakeTimer = 0.5f;
+        player->screenShakeTimer = 0.5f;
       }
-          UpdatePlayer(&game, dt);
-          UpdateBulletsAndCollisions(VIRTUAL_WIDTH, VIRTUAL_HEIGHT, dt, &game);
+          UpdatePlayer(&game, dt, &boss);
+          UpdateBulletsAndCollisions(VIRTUAL_WIDTH, VIRTUAL_HEIGHT, dt, &game, &boss);
           UpdateEnemies(&game, dt);
           UpdateDeathEffects(&game, dt);
           UpdateGems(&game, dt);
@@ -489,9 +484,9 @@ int main(void) {
       }
 
       // Трясіння камери
-      if (player.screenShakeTimer > 0.0f) {
-          player.screenShakeTimer -= dt;
-          float intensity = (player.screenShakeTimer / 0.5f) * 15.0f; 
+      if (player->screenShakeTimer > 0.0f) {
+          player->screenShakeTimer -= dt;
+          float intensity = (player->screenShakeTimer / 0.5f) * 15.0f; 
           camera.offset.x = GetRandomValue(-intensity, intensity);
           camera.offset.y = GetRandomValue(-intensity, intensity);
       } else {
@@ -527,10 +522,9 @@ int main(void) {
             }
 
             if (needsResetAndPlay) {
-                InitPlayer(&player, screenWidth, screenHeight);
+                InitPlayer(player, screenWidth, screenHeight);
                 boss.active = false; boss.isBossPhase = false; bossesDefeated = 0;
-                InitEnemies(&game); InitBullets(&game); InitGems(&game);
-                globalTimer = 0.0f; spawnTimer = 0.0f; spawnRate = 1.0f;
+                globalTimer = 0.0f; spawnTimer = 0.0f;
                 isSandbox = false;
                 currentState = PLAYING;
             }
@@ -634,7 +628,7 @@ int main(void) {
 
       EndMode2D(); // ВИМКНУЛИ КАМЕРУ
 
-      DrawPlayerUI(&player);
+      DrawPlayerUI(&game);
       DrawBossUI(&boss, screenWidth);
         // wave text
         const char *waveText = TextFormat("WAVE %d", currentWave);
@@ -668,15 +662,15 @@ int main(void) {
       if (game.currentState == UPGRADE)
         DrawUpgradesMenu(&game, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
       // --- ТИМЧАСОВЕ ГОЛОВНЕ МЕНЮ (ДЛЯ ДРУЗІВ: ТУТ ПОЧИНАЄТЬСЯ ВАШ КОД) ---
-      if (currentState == MAIN_MENU) {
-        DrawText("GEOMETRY TOWER", screenWidth / 2 - MeasureText("GEOMETRY TOWER", 80) / 2, screenHeight / 2 - 150, 80, RAYWHITE);
+      // if (currentState == MAIN_MENU) {
+      //   DrawText("GEOMETRY TOWER", screenWidth / 2 - MeasureText("GEOMETRY TOWER", 80) / 2, screenHeight / 2 - 150, 80, RAYWHITE);
         
-        Rectangle btnStart = {screenWidth / 2.0f - 100, screenHeight / 2.0f, 200, 60};
-        bool hover = CheckCollisionPointRec(GetMousePosition(), btnStart);
-        DrawRectangleRec(btnStart, hover ? LIGHTGRAY : GRAY);
-        DrawRectangleLinesEx(btnStart, 3, hover ? WHITE : DARKGRAY);
-        DrawText("START GAME", btnStart.x + 15, btnStart.y + 15, 25, BLACK);
-      }
+      //   Rectangle btnStart = {screenWidth / 2.0f - 100, screenHeight / 2.0f, 200, 60};
+      //   bool hover = CheckCollisionPointRec(GetMousePosition(), btnStart);
+      //   DrawRectangleRec(btnStart, hover ? LIGHTGRAY : GRAY);
+      //   DrawRectangleLinesEx(btnStart, 3, hover ? WHITE : DARKGRAY);
+      //   DrawText("START GAME", btnStart.x + 15, btnStart.y + 15, 25, BLACK);
+      // }
       // =========================================================================
 
       // --- ЕКРАН "ПРОДОВЖИТИ В ПІСОЧНИЦІ?" ---

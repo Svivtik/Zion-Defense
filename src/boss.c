@@ -80,7 +80,7 @@ static void ChooseNextTarget(Boss *boss) {
     }
 }
 
-bool UpdateBoss(Boss *boss, Player *player, float dt) {
+bool UpdateBoss(Game *game, Boss *boss, Player *player, float dt) {
     if (!boss->active) {
         return false;
     }
@@ -153,8 +153,8 @@ bool UpdateBoss(Boss *boss, Player *player, float dt) {
         boss->minionSpawnTimer += dt;
         if (boss->minionSpawnTimer >= 3.0f) {
             boss->minionSpawnTimer = 0.0f;
-            SpawnEnemy((Vector2){boss->pos.x + 80, boss->pos.y}, ENEMY_Square_2class);
-            SpawnEnemy((Vector2){boss->pos.x - 80, boss->pos.y}, ENEMY_Circle_2class);
+            SpawnEnemy((Vector2){boss->pos.x + 80, boss->pos.y}, ENEMY_Square_2class, game);
+            SpawnEnemy((Vector2){boss->pos.x - 80, boss->pos.y}, ENEMY_Circle_2class, game);
         }
     }
 
@@ -188,7 +188,7 @@ bool UpdateBoss(Boss *boss, Player *player, float dt) {
                 boss->pos.x + GetRandomValue(-60, 60),
                 boss->pos.y + GetRandomValue(-60, 60)
             };
-            SpawnGem(gemPos, 20);
+            SpawnGem(game, gemPos, 20);
         }
         return true;
     }
