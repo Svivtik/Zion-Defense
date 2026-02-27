@@ -1,7 +1,12 @@
-NAME = geometry_tower
+NAME = endgame
 
 CC = clang
-CFLAGS = -std=c11 -Wall -Wextra -Iinc
+
+CFLAGS = -std=c11 -Wall -Wextra
+CPPFLAGS = -Iinc -Iresource/libs/raylib/src -Iresource/libs/openssl/build/include
+
+LDFLAGS = -Lresource/libs/raylib/src -Lresource/libs/openssl/build/lib64
+LDLIBS = -lraylib -lGL -lm -lpthread -ldl -lrt -lX11 -lssl -lcrypto
 
 SRC_DIR = src
 OBJ_DIR = obj
@@ -9,33 +14,25 @@ OBJ_DIR = obj
 SRCS = $(wildcard $(SRC_DIR)/*.c)
 OBJS = $(patsubst $(SRC_DIR)/%.c, $(OBJ_DIR)/%.o, $(SRCS))
 
-ifeq ($(OS),Windows_NT)
-    LDFLAGS = -lraylib -lgdi32 -lwinmm
-    RM = del /Q /F
-    EXT = .exe
-    MKDIR = mkdir
-else
-    LDFLAGS = -lraylib -lGL -lm -lpthread -ldl -lrt -lX11 -lssl -lcrypto
-    RM = rm -rf
-    EXT =
-    MKDIR = mkdir -p
-endif
+all: $(NAME)
 
-TARGET = $(NAME)$(EXT)
+ENDGAME: all
 
-all: $(TARGET)
-
-$(TARGET): $(OBJS)
-	$(CC) $(CFLAGS) $(OBJS) -o $(TARGET) $(LDFLAGS)
+$(NAME): $(OBJS)
+	$(CC) $(OBJS) -o $(NAME) $(LDFLAGS) $(LDLIBS)
 
 $(OBJ_DIR)/%.o: $(SRC_DIR)/%.c | $(OBJ_DIR)
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) $(CFLAGS) $(CPPFLAGS) -c $< -o $@
 
 $(OBJ_DIR):
-	$(MKDIR) $(OBJ_DIR)
+	mkdir -p $(OBJ_DIR)
 
 clean:
-	$(RM) $(OBJ_DIR)
-	$(RM) $(TARGET)
+	rm -rf $(OBJ_DIR)
 
-.PHONY: all clean
+uninstall: clean
+	rm -rf $(NAME)
+
+reinstall : uninstall all
+
+.PHONY: all clean uninstall reinstall
