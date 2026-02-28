@@ -132,7 +132,7 @@ static void DrawPauseOverlay(Game *game, int sw, int sh)
     DrawSlider(sfxSlider,   game->sfxVolume,   "SFX Volume");
 
     const char *modeNames[] = { "Windowed", "Borderless", "Fullscreen" };
-    Vector2 vm = GetMousePosition();
+    Vector2 vm = GetVirtualMousePos();
     bool hoverMode = CheckCollisionPointRec(vm, modeBtn);
     bool hoverBack = CheckCollisionPointRec(vm, backBtn);
 
@@ -245,7 +245,7 @@ int main(void) {
 
     while (!WindowShouldClose()) {
         float dt = GetFrameTime();
-        Vector2 virtMouse = GetMousePosition();
+        Vector2 virtMouse = GetVirtualMousePos();
 
         // always update music streams so volume changes apply
         UpdateMusicStream(game.menuMusic);
