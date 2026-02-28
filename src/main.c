@@ -628,7 +628,23 @@ int main(void) {
             EndMode2D();
             DrawPlayerUI(&game);
             DrawBossUI(&boss, VIRTUAL_WIDTH);
-            
+            const char *waveText = bossWaveActive
+            ? TextFormat("BOSS %d!", bossesDefeated + 1)
+            : TextFormat("WAVE %d", currentWave);
+
+            DrawText(waveText, 30, 95, 28, bossWaveActive ? RED : (waveActive ? SKYBLUE : GRAY));
+
+            if (waveAnimActive) {
+                float t = waveAnimTimer / waveAnimDuration;
+                if (t > 1.0f) t = 1.0f;
+                float ease = t * t * (3 - 2 * t);
+                int fontSize = (int)(28 + (120 - 28) * ease);
+                int centerX = VIRTUAL_WIDTH / 2 - MeasureText(waveText, fontSize) / 2;
+                int centerY = VIRTUAL_HEIGHT / 2 - fontSize / 2;
+                Color col = bossWaveActive ? RED : SKYBLUE;
+                col.a = (unsigned char)(255 * (1.0f - t));
+                DrawText(waveText, centerX, centerY, fontSize, col);
+            }
             int minutes = (int)globalTimer / 60;
             int seconds = (int)globalTimer % 60;
             const char *timeText = TextFormat("%02d:%02d", minutes, seconds);
