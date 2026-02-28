@@ -121,7 +121,7 @@ static void DrawPauseOverlay(Game *game, int sw, int sh)
 {
     DrawRectangle(0, 0, sw, sh, Fade(BLACK, 0.6f));
     DrawText("PAUSED", sw / 2 - MeasureText("PAUSED", 60) / 2,
-             sh / 2 - 120, 60, RAYWHITE);
+             sh / 2 - 160, 60, RAYWHITE);
 
     Rectangle musicSlider = {sw / 2.0f - 150, sh / 2.0f - 60, 300, 20 };
     Rectangle sfxSlider = {sw / 2.0f - 150, sh / 2.0f - 20, 300, 20 };
@@ -132,7 +132,7 @@ static void DrawPauseOverlay(Game *game, int sw, int sh)
     DrawSlider(sfxSlider,   game->sfxVolume,   "SFX Volume");
 
     const char *modeNames[] = { "Windowed", "Borderless", "Fullscreen" };
-    Vector2 vm = GetVirtualMousePos();
+    Vector2 vm = GetMousePosition();
     bool hoverMode = CheckCollisionPointRec(vm, modeBtn);
     bool hoverBack = CheckCollisionPointRec(vm, backBtn);
 
@@ -245,7 +245,7 @@ int main(void) {
 
     while (!WindowShouldClose()) {
         float dt = GetFrameTime();
-        Vector2 virtMouse = GetVirtualMousePos();
+        Vector2 virtMouse = GetMousePosition();
 
         // always update music streams so volume changes apply
         UpdateMusicStream(game.menuMusic);
@@ -259,17 +259,9 @@ int main(void) {
                 game.currentState = PLAYING;
             }
         }
-
-        // pause button in corner
+			// pause button in corner
         Rectangle pauseBtn = {VIRTUAL_WIDTH - 50, 70, 40, 40};
         
-        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) &&
-            CheckCollisionPointRec(virtMouse, pauseBtn)) {
-            if (game.currentState == PLAYING)
-                game.currentState = PAUSE;
-            else if (game.currentState == PAUSE)
-                game.currentState = PLAYING;
-        }
         // clicking anywhere outside the pause-settings widgets resumes
         if (game.currentState == PAUSE &&
             IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
@@ -477,6 +469,14 @@ int main(void) {
             UpdateGems(&game, dt);
             UpdateMuzzleFlashes(&game, dt);
             UpdateShells(&game, dt);
+        
+        	if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) &&
+            	CheckCollisionPointRec(virtMouse, pauseBtn)) {
+            	if (game.currentState == PLAYING)
+                	game.currentState = PAUSE;
+            	else if (game.currentState == PAUSE)
+                	game.currentState = PLAYING;
+        	}
 
             // Фізика Конфеті
             for (int i = 0; i < MAX_PARTICLES; i++) {
