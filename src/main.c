@@ -269,6 +269,11 @@ int main(void) {
     float waveAnimTimer = 0.0f;
     float waveAnimDuration = 1.8f;
     bool waveAnimActive = true;
+    
+    bool bossWaveActive = false;
+    bool bossSpawned = false;
+    int bossWaveAfter[] = {2, 5, 7}; // після яких хвиль спавнити боса
+    int bossWaveCount = 3;
 
     while (!WindowShouldClose()) {
         float dt = GetFrameTime();
@@ -403,29 +408,12 @@ int main(void) {
                 PlayMusicStream(game.levelMusic);
                 game.levelMusicStarted = true;
             }
-            if (!boss.isBossPhase) {
-                // Формула: 1-й бос на 60с, наступні кожні 120с
-                float nextBossTime = 60.0f + (bossesDefeated * 120.0f);
 
-                // Якщо вбили 3-го боса і пісочниця ще не увімкнена — викликаємо
-                // меню вибору
+            if (!boss.isBossPhase) {
                 if (bossesDefeated == 3 && !game.isSandbox) {
                     game.currentState = VICTORY_PROMPT;
                 }
-                // Інакше продовжуємо спавнити босів по колу
-                else if (globalTimer >= nextBossTime) {
-                    int bossTypeIndex =
-                        bossesDefeated % 3;  // Дає 0, 1 або 2 по колу
-
-                    if (bossTypeIndex == 0)
-                        InitBoss(&boss, BOSS_OMEGA);
-                    else if (bossTypeIndex == 1)
-                        InitBoss(&boss, BOSS_BETA);
-                    else if (bossTypeIndex == 2)
-                        InitBoss(&boss, BOSS_ALPHA);
-                }
             }
-
             if (waveAnimActive) {
                 waveAnimTimer += dt;
                 if (waveAnimTimer >= waveAnimDuration) {
@@ -433,7 +421,6 @@ int main(void) {
                     waveAnimActive = false;
                 }
             }
-
             // НОВЫЙ СПАВНЕР ПО ВОЛНАМ
             spawnTimer += dt;
             if (waveActive) {
@@ -459,23 +446,80 @@ int main(void) {
                 }
             }
             else {
-                bool enemiesAlive = false;
-                for (int i = 0; i < MAX_ENEMIES; i++) {
-                    if (game.enemies[i].active) {
-                        enemiesAlive = true;
-                        break;
-                    }
+                if (bossWaveActive && !bossSpawned) {
+                    int bossTypeIndex = bossesDefeated % 3;  // Дає 0, 1 або 2 по колу
+                    if (bossTypeIndex == 0)
+                        InitBoss(&boss, BOSS_OMEGA);
+                    else if (bossTypeIndex == 1)
+                        InitBoss(&boss, BOSS_BETA);
+                    else if (bossTypeIndex == 2)
+                        InitBoss(&boss, BOSS_ALPHA);
+                    bossSpawned = true;
                 }
-                if (!enemiesAlive) {
-                    wavePauseTimer += dt;
-                    if (wavePauseTimer >= timeBetweenWaves) {
+                if (bossWaveActive) {
+                    if (bossSpawned && !boss.active) {
+                        bossWaveActive = false;
+                        bossSpawned = false;
+                        wavePauseTimer = 0.0f;
                         currentWave++;
                         enemiesPerWave += 10;
                         enemiesSpawned = 0;
-                        wavePauseTimer = 0.0f;
                         waveActive = true;
-                        waveAnimActive = true;  // animation
-                        waveAnimTimer = 0.0f;   // animation
+                        waveAnimActive = true;
+                        waveAnimTimer = 0.0f;
+                    }
+                }
+                else {
+                    bool enemiesAlive = false;
+                    for (int i = 0; i < MAX_ENEMIES; i++) {
+                        if (game.enemies[i].active) {
+                            enemiesAlive = true;
+                            break;
+                        }
+                    }
+                    if (!enemiesAlive) {
+                        if (bossWaveActive) {
+                            bossWaveActive = false;
+                            bossSpawned = false;
+                            wavePauseTimer += dt;
+                            if (wavePauseTimer >= timeBetweenWaves) {
+                                currentWave++;
+                                enemiesPerWave += 10;
+                                enemiesSpawned = 0;
+                                wavePauseTimer = 0.0f;
+                                waveActive = true;
+                                waveAnimActive = true;
+                                waveAnimTimer = 0.0f;
+                            }
+                        }
+                        else {
+                            wavePauseTimer += dt;
+		                    if (wavePauseTimer >= timeBetweenWaves) {
+                                bool needBoss = false;
+                                for (int b = 0; b < bossWaveCount; b++) {
+                                    if (currentWave == bossWaveAfter[b]) {
+                                        needBoss = true;
+                                        break;
+                                    }
+                                }
+                                if (needBoss) {
+                                    bossWaveActive = true;
+                                    bossSpawned = false;
+                                    wavePauseTimer = 0.0f;
+                                    waveAnimActive = true;
+                                    waveAnimTimer = 0.0f;
+                                }
+                                else {
+                                        currentWave++;
+                                        enemiesPerWave += 10;
+                                        enemiesSpawned = 0;
+                                        wavePauseTimer = 0.0f;
+                                        waveActive = true;
+                                        waveAnimActive = true;//animation
+                                        waveAnimTimer = 0.0f;//animation
+                                }
+                            }
+                        }
                     }
                 }
             }
