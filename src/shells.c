@@ -89,4 +89,3 @@ void DrawShells(Game *game)
         );
     }
 }
-
