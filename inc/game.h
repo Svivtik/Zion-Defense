@@ -1,7 +1,8 @@
 #pragma once
+#include <stdbool.h>
+
 #include "raylib.h"
 #include "raymath.h"
-#include <stdbool.h>
 
 // virtual resolution used for scaling
 #define VIRTUAL_WIDTH 1280
@@ -21,7 +22,16 @@ Vector2 GetVirtualMousePos(void);
 #define MAX_MUZZLE_FLASHES 64
 #define MAX_PARTICLES 200
 
-typedef enum GameState { MENU, SETTINGS, MAIN_MENU, PLAYING, PAUSE, UPGRADE, GAME_OVER, VICTORY_PROMPT } GameState;
+typedef enum GameState {
+    MENU,
+    SETTINGS,
+    MAIN_MENU,
+    PLAYING,
+    PAUSE,
+    UPGRADE,
+    GAME_OVER,
+    VICTORY_PROMPT
+} GameState;
 
 typedef struct Player {
     Vector2 pos;
@@ -39,7 +49,7 @@ typedef struct Player {
     Texture2D texture;
     float angle;
     float screenShakeTimer;
-  float autoRotationSpeed;
+    float autoRotationSpeed;
     bool hasPierce;
     bool hasDoubleShot;
     bool hasSlow;
@@ -66,22 +76,22 @@ typedef enum EnemyType {
     ENEMY_Circle_2class,
     ENEMY_Triangle,
 } EnemyType;
-typedef struct Enemy { 
-      Vector2 pos; 
-      float radius; 
-      float speed; 
-        int health; 
-      int damage; 
-      bool active;
+typedef struct Enemy {
+    Vector2 pos;
+    float radius;
+    float speed;
+    int health;
+    int damage;
+    bool active;
     float baseSpeed;
-      float slowTimer;
+    float slowTimer;
     EnemyType type;
 
-    int xpDrop;//для начисления опыта 
+    int xpDrop;  // для начисления опыта
     float spawnTimer;
     bool isSpawning;
 
-    float rotation;//что бы енеми был нацелен на плеера при спавне
+    float rotation;  // что бы енеми был нацелен на плеера при спавне
 } Enemy;
 
 typedef struct Bullet {
@@ -109,37 +119,37 @@ typedef struct Gem {
 } Gem;
 
 typedef struct Particle {
-  Vector2 pos;
-  Vector2 speed;
-  Color color;
-  float life;
-  float size;
-  bool active;
+    Vector2 pos;
+    Vector2 speed;
+    Color color;
+    float life;
+    float size;
+    bool active;
 } Particle;
 
 // СИСТЕМА КАРТОЧЕК УЛУЧШЕНИЙ
 
 typedef enum {
-  UP_DMG = 0,
-  UP_FIRERATE,
-  UP_RANGE_25,
-  UP_RANGE_50,
-  UP_BULLETSPD,
-  UP_MAXHP,
-  UP_HEAL,
-  UP_PIERCE,
-  UP_DOUBLESHOT,
-  UP_SLOW,
-  UP_REGEN,
-  UP_TRIPLESHOT,
-  UP_XPBOOST
+    UP_DMG = 0,
+    UP_FIRERATE,
+    UP_RANGE_25,
+    UP_RANGE_50,
+    UP_BULLETSPD,
+    UP_MAXHP,
+    UP_HEAL,
+    UP_PIERCE,
+    UP_DOUBLESHOT,
+    UP_SLOW,
+    UP_REGEN,
+    UP_TRIPLESHOT,
+    UP_XPBOOST
 } UpgradeID;
 
 typedef struct {
-  UpgradeID id;
-  const char *name;
-  const char *desc;
-  Color col;
+    UpgradeID id;
+    const char *name;
+    const char *desc;
+    Color col;
 } UpgradeDef;
 
 typedef struct Shell {
@@ -159,7 +169,7 @@ typedef struct DeathEffect {
     EnemyType type;
     bool active;
 
-    float rotation;//что бы енеми был нацелен на плеера при спавне
+    float rotation;  // что бы енеми был нацелен на плеера при спавне
 } DeathEffect;
 
 typedef struct MuzzleFlash {
@@ -179,6 +189,7 @@ typedef struct Game {
 
     GameState currentState;
     bool debug_mode;
+    bool isSandbox;
     UpgradeDef upgrades[UPGRADE_POOL];
     UpgradeID currentCards[UPGRADE_SLOTS];
     EnemyType type;
@@ -188,7 +199,7 @@ typedef struct Game {
     Texture2D muzzleFlashTex;
     Music levelMusic;
     bool levelMusicStarted;
-    
+
     // Sound effects
     Sound sfxCoin;
     Sound sfxCrunch;
@@ -208,12 +219,5 @@ typedef struct Game {
 
     // render scaling
     RenderTexture2D renderTarget;
-    int renderMode; // 0 window, 1 fullscreen window, 2 fullscreen
+    int renderMode;  // 0 window, 1 fullscreen window, 2 fullscreen
 } Game;
-
-// Экстерны (глобальные массивы). Сама память будет выделена в main.c
-extern Enemy enemies[MAX_ENEMIES];
-extern Bullet bullets[MAX_BULLETS];
-extern Gem gems[MAX_GEMS];
-extern GameState currentState;
-extern bool debug_mode;

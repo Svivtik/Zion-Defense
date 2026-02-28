@@ -124,7 +124,7 @@ bool UpdateBoss(Game *game, Boss *boss, Player *player, float dt) {
             boss->collisionDamageTimer = 4.0f;
             player->screenShakeTimer = 0.3f; // Коротке трясіння при ударі
             if (player->health <= 0) {
-                currentState = GAME_OVER;
+                game->currentState = GAME_OVER;
             }
         }
     }
@@ -174,7 +174,7 @@ bool UpdateBoss(Game *game, Boss *boss, Player *player, float dt) {
             player->health -= boss->bullets[i].damage;
             boss->bullets[i].active = false;
             if (player->health <= 0) {
-                currentState = GAME_OVER;
+                game->currentState = GAME_OVER;
             }
         }
     }

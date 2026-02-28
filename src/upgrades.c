@@ -1,257 +1,247 @@
-#include "upgrades.h"
 #include <math.h>
 
+#include "upgrades.h"
+
 void InitUpgrades(Game *game) {
-  game->upgrades[0] =
-      (UpgradeDef){UP_DMG, "Power Core", "+30% Damage", {255, 100, 60, 255}};
-  game->upgrades[1] = (UpgradeDef){
-      UP_FIRERATE, "Rapid Charge", "+30% Fire Rate", {255, 210, 60, 255}};
-  game->upgrades[2] = (UpgradeDef){
-      UP_RANGE_25, "Long Reach", "+25% Range", {80, 200, 255, 255}};
-  game->upgrades[3] = (UpgradeDef){
-      UP_RANGE_50, "Sniper Scope", "+50% Range", {100, 180, 255, 255}};
-  game->upgrades[4] = (UpgradeDef){
-      UP_BULLETSPD, "Velocity Amp", "+35% Bullet Speed", {140, 255, 140, 255}};
-  game->upgrades[5] = (UpgradeDef){
-      UP_MAXHP, "Reinforced Hull", "+80 Max HP", {80, 180, 80, 255}};
-  game->upgrades[6] = (UpgradeDef){
-      UP_HEAL, "Emergency Repair", "Restore 60 HP", {60, 220, 120, 255}};
-  game->upgrades[7] = (UpgradeDef){
-      UP_PIERCE, "Drill Shot", "Bullets pierce +1 enemy", {255, 120, 255, 255}};
-  game->upgrades[8] = (UpgradeDef){UP_DOUBLESHOT,
-                                   "Double Barrel",
-                                   "2 bullets (-20% dmg)",
-                                   {200, 100, 255, 255}};
-  game->upgrades[9] =
-      (UpgradeDef){UP_SLOW, "Cryo Round", "Slow enemies", {100, 200, 255, 255}};
-  game->upgrades[10] =
-      (UpgradeDef){UP_REGEN, "Bio Reactor", "+3 HP/sec", {80, 255, 160, 255}};
-  game->upgrades[11] = (UpgradeDef){UP_TRIPLESHOT,
-                                    "Triple Barrel",
-                                    "3 bullets (-30% dmg)",
-                                    {255, 200, 80, 255}};
-  game->upgrades[12] = (UpgradeDef){
-      UP_XPBOOST, "Data Absorb", "2x XP (1 min)", {200, 200, 60, 255}};
+    game->upgrades[0] = (UpgradeDef) {
+		UP_DMG, "Power Core", "+30% Damage", {255, 100, 60, 255}};
+    game->upgrades[1] = (UpgradeDef) {
+        UP_FIRERATE, "Rapid Charge", "+30% Fire Rate", {255, 210, 60, 255}};
+    game->upgrades[2] = (UpgradeDef) {
+        UP_RANGE_25, "Long Reach", "+25% Range", {80, 200, 255, 255}};
+    game->upgrades[3] = (UpgradeDef) {
+        UP_RANGE_50, "Sniper Scope", "+50% Range", {100, 180, 255, 255}};
+    game->upgrades[4] = (UpgradeDef) {
+		UP_BULLETSPD, "Velocity Amp", "+35% Bullet Speed", {140, 255, 140, 255}};
+    game->upgrades[5] = (UpgradeDef) {
+        UP_MAXHP, "Reinforced Hull", "+80 Max HP", {80, 180, 80, 255}};
+    game->upgrades[6] = (UpgradeDef) {
+        UP_HEAL, "Emergency Repair", "Restore 60 HP", {60, 220, 120, 255}};
+    game->upgrades[7] = (UpgradeDef) {
+		UP_PIERCE, "Drill Shot", "Bullets pierce +1 enemy", {255, 120, 255, 255}};
+    game->upgrades[8] = (UpgradeDef) {
+		UP_DOUBLESHOT, "Double Barrel", "2 bullets (-20% dmg)",{200, 100, 255, 255}};
+    game->upgrades[9] = (UpgradeDef) {
+        UP_SLOW, "Cryo Round", "Slow enemies", {100, 200, 255, 255}};
+    game->upgrades[10] = (UpgradeDef) {
+		UP_REGEN, "Bio Reactor", "+3 HP/sec", {80, 255, 160, 255}};
+    game->upgrades[11] = (UpgradeDef) {
+		UP_TRIPLESHOT, "Triple Barrel","3 bullets (-30% dmg)", {255, 200, 80, 255}};
+    game->upgrades[12] = (UpgradeDef){
+        UP_XPBOOST, "Data Absorb", "2x XP (1 min)", {200, 200, 60, 255}};
 }
 
 int GetAvailableUpgradesCount(Game *game) {
-  Player *p = &game->player;
-  UpgradeDef *UPGRADES = game->upgrades;
-  int count = 0;
-  for (int i = 0; i < UPGRADE_POOL; i++) {
-    if (p->hasUpgrade[UPGRADES[i].id])
-      continue;
-    if (UPGRADES[i].id == UP_RANGE_25 && p->hasRange25)
-      continue;
-    if (UPGRADES[i].id == UP_RANGE_50 && (!p->hasRange25 || p->hasRange50))
-      continue;
-    if (UPGRADES[i].id == UP_TRIPLESHOT && !p->hasDoubleShot)
-      continue;
-    if (UPGRADES[i].id == UP_DOUBLESHOT && p->hasTripleShot)
-      continue;
-    count++;
-  }
-  return count;
+    Player *p = &game->player;
+    UpgradeDef *UPGRADES = game->upgrades;
+    int count = 0;
+    for (int i = 0; i < UPGRADE_POOL; i++) {
+        if (p->hasUpgrade[UPGRADES[i].id]) 
+			continue;
+        if (UPGRADES[i].id == UP_RANGE_25 && p->hasRange25) 
+			continue;
+        if (UPGRADES[i].id == UP_RANGE_50 && (!p->hasRange25 || p->hasRange50))
+            continue;
+        if (UPGRADES[i].id == UP_TRIPLESHOT && !p->hasDoubleShot) 
+			continue;
+        if (UPGRADES[i].id == UP_DOUBLESHOT && p->hasTripleShot) 
+			continue;
+        count++;
+    }
+    return count;
 }
 
 void RollUpgrades(Game *game) {
-  Player *p = &game->player;
-  UpgradeDef *UPGRADES = game->upgrades;
-  UpgradeID *currentCards = game->currentCards;
-  int pool[UPGRADE_POOL];
-  int poolSize = 0;
+    Player *p = &game->player;
+    UpgradeDef *UPGRADES = game->upgrades;
+    UpgradeID *currentCards = game->currentCards;
+    int pool[UPGRADE_POOL];
+    int poolSize = 0;
 
-  for (int i = 0; i < UPGRADE_POOL; i++) {
-    if (p->hasUpgrade[UPGRADES[i].id])
-      continue;
-    if (UPGRADES[i].id == UP_RANGE_25 && p->hasRange25)
-      continue;
-    if (UPGRADES[i].id == UP_RANGE_50 && (!p->hasRange25 || p->hasRange50))
-      continue;
-    if (UPGRADES[i].id == UP_TRIPLESHOT && !p->hasDoubleShot)
-      continue;
-    if (UPGRADES[i].id == UP_DOUBLESHOT && p->hasTripleShot)
-      continue;
-    pool[poolSize++] = i;
-  }
-
-  for (int i = poolSize - 1; i > 0; i--) {
-    int j = GetRandomValue(0, i);
-    int tmp = pool[i];
-    pool[i] = pool[j];
-    pool[j] = tmp;
-  }
-
-  if (poolSize == 0) {
-    currentCards[0] = UP_HEAL;
-    for (int i = 1; i < UPGRADE_SLOTS; i++) {
-      currentCards[i] = (UpgradeID)-1;
+    for (int i = 0; i < UPGRADE_POOL; i++) {
+        if (p->hasUpgrade[UPGRADES[i].id])
+			continue;
+        if (UPGRADES[i].id == UP_RANGE_25 && p->hasRange25)
+			continue;
+        if (UPGRADES[i].id == UP_RANGE_50 && (!p->hasRange25 || p->hasRange50))
+            continue;
+        if (UPGRADES[i].id == UP_TRIPLESHOT && !p->hasDoubleShot)
+			continue;
+        if (UPGRADES[i].id == UP_DOUBLESHOT && p->hasTripleShot)
+			continue;
+        pool[poolSize++] = i;
     }
-  } else {
-    for (int i = 0; i < UPGRADE_SLOTS; i++) {
-      if (i < poolSize)
-        currentCards[i] = pool[i];
-      else
-        currentCards[i] = (UpgradeID)-1;
+
+    for (int i = poolSize - 1; i > 0; i--) {
+        int j = GetRandomValue(0, i);
+        int tmp = pool[i];
+        pool[i] = pool[j];
+        pool[j] = tmp;
     }
-  }
+
+    if (poolSize == 0) {
+        currentCards[0] = UP_HEAL;
+        for (int i = 1; i < UPGRADE_SLOTS; i++) {
+            currentCards[i] = (UpgradeID)-1;
+        }
+    } else {
+        for (int i = 0; i < UPGRADE_SLOTS; i++) {
+            if (i < poolSize)
+                currentCards[i] = pool[i];
+            else
+                currentCards[i] = (UpgradeID) - 1;
+        }
+    }
 }
 
 void ApplyUpgrade(Game *game, UpgradeID id) {
-  Player *p = &game->player;
-  p->hasUpgrade[id] = true;
-  p->upgradesCollected++;
-  switch (id) {
-  case UP_DMG:
-    p->baseDamage += (int)((float)p->initialDamage * 0.30f);
-    break;
-  case UP_FIRERATE:
-    p->shootCooldown *= 0.77f; // Зменшення тривалості = прискорення
-    break;
-  case UP_RANGE_25:
-    p->autoRange = p->baseAutoRange * 1.25f;
-    p->manualRange = p->baseManualRange * 1.25f;
-    p->hasRange25 = true;
-    break;
-  case UP_RANGE_50:
-    p->autoRange = p->baseAutoRange * 1.50f;
-    p->manualRange = p->baseManualRange * 1.50f;
-    p->hasRange50 = true;
-    break;
-  case UP_BULLETSPD:
-    // Це параметр системи куль, впливу на player напряму не має
-    break;
+    Player *p = &game->player;
+    p->hasUpgrade[id] = true;
+    p->upgradesCollected++;
+    switch (id) {
+        case UP_DMG:
+            p->baseDamage += (int)((float)p->initialDamage * 0.30f);
+            break;
+        case UP_FIRERATE:
+            p->shootCooldown *= 0.77f;  // Зменшення тривалості = прискорення
+            break;
+        case UP_RANGE_25:
+            p->autoRange = p->baseAutoRange * 1.25f;
+            p->manualRange = p->baseManualRange * 1.25f;
+            p->hasRange25 = true;
+            break;
+        case UP_RANGE_50:
+            p->autoRange = p->baseAutoRange * 1.50f;
+            p->manualRange = p->baseManualRange * 1.50f;
+            p->hasRange50 = true;
+            break;
+        case UP_BULLETSPD:
+            // Це параметр системи куль, впливу на player напряму не має
+            break;
 
-  case UP_MAXHP:
-    p->maxHealth += 80;
-    p->health += 40;
-    if (p->health > p->maxHealth)
-      p->health = p->maxHealth;
-    break;
+        case UP_MAXHP:
+            p->maxHealth += 80;
+            p->health += 40;
+            if (p->health > p->maxHealth) p->health = p->maxHealth;
+            break;
 
-  case UP_HEAL:
-    p->health += 60;
-    if (p->health > p->maxHealth)
-      p->health = p->maxHealth;
-    break;
+        case UP_HEAL:
+            p->health += 60;
+            if (p->health > p->maxHealth) p->health = p->maxHealth;
+            break;
 
-  case UP_PIERCE:
-    p->hasPierce = true;
-    break;
-  case UP_DOUBLESHOT:
-    p->hasDoubleShot = true;
-    p->baseDamage = (int)(p->baseDamage * 0.8f);
-    break;
-  case UP_SLOW:
-    p->hasSlow = true;
-    break;
-  case UP_REGEN:
-    p->hpRegen += 3.0f;
-    break;
-  case UP_TRIPLESHOT:
-    p->hasTripleShot = true;
-    p->hasDoubleShot = false;
-    p->hasUpgrade[UP_DOUBLESHOT] = false;
-    p->upgradesCollected--;
-    // Оскільки dmg було помножено на 0.8 для DOUBLESHOT, ми ділимо на 0.8 та
-    // множимо на 0.7, щоб отримати -30% від базового значення
-    p->baseDamage = (int)((p->baseDamage / 0.8f) * 0.7f);
-    break;
-  case UP_XPBOOST:
-    p->xpMultiplier = 2.0f;
-    p->xpBoostTimer = 60.0f;
-    break;
-  }
+        case UP_PIERCE:
+            p->hasPierce = true;
+            break;
+        case UP_DOUBLESHOT:
+            p->hasDoubleShot = true;
+            p->baseDamage = (int)(p->baseDamage * 0.8f);
+            break;
+        case UP_SLOW:
+            p->hasSlow = true;
+            break;
+        case UP_REGEN:
+            p->hpRegen += 3.0f;
+            break;
+        case UP_TRIPLESHOT:
+            p->hasTripleShot = true;
+            p->hasDoubleShot = false;
+            p->hasUpgrade[UP_DOUBLESHOT] = false;
+            p->upgradesCollected--;
+            // Оскільки dmg було помножено на 0.8 для DOUBLESHOT, ми ділимо на
+            // 0.8 та множимо на 0.7, щоб отримати -30% від базового значення
+            p->baseDamage = (int)((p->baseDamage / 0.8f) * 0.7f);
+            break;
+        case UP_XPBOOST:
+            p->xpMultiplier = 2.0f;
+            p->xpBoostTimer = 60.0f;
+            break;
+    }
 }
 
 void UpdateUpgradesMenu(Game *game) {
-  UpgradeID *currentCards = game->currentCards;
+    UpgradeID *currentCards = game->currentCards;
 
-  // use virtual resolution for UI placement
-  int screenW = VIRTUAL_WIDTH;
-  int screenH = VIRTUAL_HEIGHT;
+    // use virtual resolution for UI placement
+    int screenW = VIRTUAL_WIDTH;
+    int screenH = VIRTUAL_HEIGHT;
 
-  int cardW = 260;
-  int cardH = 320;
-  int spacing = 24;
+    int cardW = 260;
+    int cardH = 320;
+    int spacing = 24;
 
-  int validCards = 0;
-  for (int i = 0; i < UPGRADE_SLOTS; i++) {
-    if ((int)currentCards[i] != -1)
-      validCards++;
-  }
-
-  int totalW = validCards * cardW + (validCards - 1) * spacing;
-  int startX = screenW / 2 - totalW / 2;
-  int startY = screenH / 2 - cardH / 2;
-
-  Vector2 mouse = GetVirtualMousePos();
-
-  int drawn = 0;
-  for (int i = 0; i < UPGRADE_SLOTS; i++) {
-    if ((int)currentCards[i] == -1)
-      continue;
-
-    Rectangle cardRec = {startX + drawn * (cardW + spacing), startY, cardW,
-                         cardH};
-
-    if (CheckCollisionPointRec(mouse, cardRec) &&
-        IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-      ApplyUpgrade(game, currentCards[i]);
-      game->currentState = PLAYING;
+    int validCards = 0;
+    for (int i = 0; i < UPGRADE_SLOTS; i++) {
+        if ((int)currentCards[i] != -1) validCards++;
     }
-    drawn++;
-  }
+
+    int totalW = validCards * cardW + (validCards - 1) * spacing;
+    int startX = screenW / 2 - totalW / 2;
+    int startY = screenH / 2 - cardH / 2;
+
+    Vector2 mouse = GetVirtualMousePos();
+
+    int drawn = 0;
+    for (int i = 0; i < UPGRADE_SLOTS; i++) {
+        if ((int)currentCards[i] == -1)
+			continue;
+
+        Rectangle cardRec = {startX + drawn * (cardW + spacing), startY, cardW,
+                             cardH};
+
+        if (CheckCollisionPointRec(mouse, cardRec) &&
+            IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+            ApplyUpgrade(game, currentCards[i]);
+            game->currentState = PLAYING;
+        }
+        drawn++;
+    }
 }
 
 void DrawUpgradesMenu(Game *game, int screenW, int screenH) {
-  UpgradeDef *UPGRADES = game->upgrades;
-  UpgradeID *currentCards = game->currentCards;
+    UpgradeDef *UPGRADES = game->upgrades;
+    UpgradeID *currentCards = game->currentCards;
 
-  DrawRectangle(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT, Fade(BLACK, 0.75f));
+    DrawRectangle(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT, Fade(BLACK, 0.75f));
 
-  DrawText("LEVEL UP!", screenW / 2 - MeasureText("LEVEL UP!", 40) / 2, 150, 40,
-           GOLD);
+    DrawText("LEVEL UP!", screenW / 2 - MeasureText("LEVEL UP!", 40) / 2, 150,
+             40, GOLD);
 
-  int cardW = 260;
-  int cardH = 320;
-  int spacing = 24;
+    int cardW = 260;
+    int cardH = 320;
+    int spacing = 24;
 
-  int validCards = 0;
-  for (int i = 0; i < UPGRADE_SLOTS; i++) {
-    if ((int)currentCards[i] != -1)
-      validCards++;
-  }
+    int validCards = 0;
+    for (int i = 0; i < UPGRADE_SLOTS; i++) {
+        if ((int)currentCards[i] != -1) validCards++;
+    }
 
-  int totalW = validCards * cardW + (validCards - 1) * spacing;
-  int startX = screenW / 2 - totalW / 2;
-  int startY = screenH / 2 - cardH / 2;
+    int totalW = validCards * cardW + (validCards - 1) * spacing;
+    int startX = screenW / 2 - totalW / 2;
+    int startY = screenH / 2 - cardH / 2;
 
-  Vector2 mouse = GetVirtualMousePos();
+    Vector2 mouse = GetVirtualMousePos();
 
-  int drawn = 0;
-  for (int i = 0; i < UPGRADE_SLOTS; i++) {
-    if ((int)currentCards[i] == -1)
-      continue;
+    int drawn = 0;
+    for (int i = 0; i < UPGRADE_SLOTS; i++) {
+        if ((int)currentCards[i] == -1)
+			continue;
 
-    UpgradeID id = currentCards[i];
-    const UpgradeDef *u = &UPGRADES[id];
+        UpgradeID id = currentCards[i];
+        const UpgradeDef *u = &UPGRADES[id];
 
-    Rectangle cardRec = {startX + drawn * (cardW + spacing), startY, cardW,
-                         cardH};
+        Rectangle cardRec = {startX + drawn * (cardW + spacing), startY, cardW, cardH};
+        bool hovered = CheckCollisionPointRec(mouse, cardRec);
+        DrawRectangleRec(cardRec, hovered ? (Color){40, 45, 70, 255}
+                                          : (Color){22, 25, 42, 255});
 
-    bool hovered = CheckCollisionPointRec(mouse, cardRec);
+        DrawRectangleLinesEx(cardRec, 3.f, hovered ? u->col : DARKGRAY);
 
-    DrawRectangleRec(cardRec, hovered ? (Color){40, 45, 70, 255}
-                                      : (Color){22, 25, 42, 255});
+        DrawText(u->name, cardRec.x + cardW / 2 - MeasureText(u->name, 20) / 2,
+                 cardRec.y + 140, 20, u->col);
 
-    DrawRectangleLinesEx(cardRec, 3.f, hovered ? u->col : DARKGRAY);
-
-    DrawText(u->name, cardRec.x + cardW / 2 - MeasureText(u->name, 20) / 2,
-             cardRec.y + 140, 20, u->col);
-
-    DrawText(u->desc, cardRec.x + cardW / 2 - MeasureText(u->desc, 14) / 2,
-             cardRec.y + 180, 14, LIGHTGRAY);
-    drawn++;
-  }
+        DrawText(u->desc, cardRec.x + cardW / 2 - MeasureText(u->desc, 14) / 2,
+                 cardRec.y + 180, 14, LIGHTGRAY);
+        drawn++;
+    }
 }
