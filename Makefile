@@ -2,7 +2,7 @@ NAME = endgame
 
 CC = clang
 
-CFLAGS = -std=c11 -Wall -Wextra
+CFLAGS = -std=c11 -Wall -Wextra -Werror -Wpedantic
 CPPFLAGS = -Iinc -Iresource/libs/raylib/src -Iresource/libs/openssl/build/include
 
 LDFLAGS = -Lresource/libs/raylib/src -Lresource/libs/openssl/build/lib64
