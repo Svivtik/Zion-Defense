@@ -137,11 +137,17 @@ static void DrawPauseOverlay(Game *game, int sw, int sh)
     bool hoverBack = CheckCollisionPointRec(vm, backBtn);
 
     DrawRectangleRec(modeBtn, hoverMode ? LIGHTGRAY : GRAY);
-    DrawText(modeNames[game->renderMode],
-             (int)(modeBtn.x + 10), (int)(modeBtn.y + 10), 20, BLACK);
+    const char *modeName =  modeNames[game->renderMode];
+    DrawText(modeName,
+             (int)(modeBtn.x + (modeBtn.width - MeasureText(modeName, 20)) / 2),
+             (int)(modeBtn.y + (modeBtn.height - 20) / 2), 
+             20, BLACK);
 
     DrawRectangleRec(backBtn, hoverBack ? LIGHTGRAY : GRAY);
-    DrawText("RESUME", (int)(backBtn.x + 55), (int)(backBtn.y + 10), 20, BLACK);
+    DrawText("RESUME",
+             (int)(backBtn.x + (backBtn.width - MeasureText("RESUME", 20)) / 2),
+             (int)(backBtn.y + (backBtn.height - 20) / 2), 
+             20, BLACK);
 }
 
 int main(void) {
