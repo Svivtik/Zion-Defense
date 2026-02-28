@@ -138,6 +138,7 @@ static void DrawPauseOverlay(Game *game, int sw, int sh)
     Rectangle sfxSlider = {sw / 2.0f - 150, sh / 2.0f - 20, 300, 20 };
     Rectangle modeBtn = { sw / 2.0f - 100, sh / 2.0f + 30, 200, 40 };
     Rectangle backBtn = { sw / 2.0f - 100, sh / 2.0f + 80, 200, 40 };
+    Rectangle quitBtn = { sw / 2.0f - 100, sh / 2.0f + 130, 200, 40 };
 
     DrawSlider(musicSlider, game->musicVolume, "Music Volume");
     DrawSlider(sfxSlider,   game->sfxVolume,   "SFX Volume");
@@ -146,6 +147,7 @@ static void DrawPauseOverlay(Game *game, int sw, int sh)
     Vector2 vm = GetVirtualMousePos();
     bool hoverMode = CheckCollisionPointRec(vm, modeBtn);
     bool hoverBack = CheckCollisionPointRec(vm, backBtn);
+    bool hoverQuit = CheckCollisionPointRec(vm, quitBtn);
 
     DrawRectangleRec(modeBtn, hoverMode ? LIGHTGRAY : GRAY);
     const char *modeName =  modeNames[game->renderMode];
@@ -159,6 +161,15 @@ static void DrawPauseOverlay(Game *game, int sw, int sh)
              (int)(backBtn.x + (backBtn.width - MeasureText(resumeName, 20)) / 2),
              (int)(backBtn.y + (backBtn.height - 20) / 2), 
              20, BLACK);
+    
+
+    if (game->currentState == PAUSE) {
+    DrawRectangleRec(quitBtn, hoverQuit ? (Color){255, 100, 100, 255} : (Color){180, 60, 60, 255});
+    DrawText("Quit to Title",
+             (int)(quitBtn.x + (quitBtn.width - MeasureText("Quit to Title", 20)) / 2),
+             (int)(quitBtn.y + (quitBtn.height - 20) / 2),
+             20, WHITE);
+    }
 }
 
 int main(void) {
@@ -291,10 +302,13 @@ int main(void) {
                                  VIRTUAL_HEIGHT / 2 + 30, 200, 40};
             Rectangle backBtn = {VIRTUAL_WIDTH / 2 - 100,
                                  VIRTUAL_HEIGHT / 2 + 80, 200, 40};
+            Rectangle quitBtn = {VIRTUAL_WIDTH  / 2 - 100,
+                                 VIRTUAL_HEIGHT / 2 + 130, 200, 40};
             if (!CheckCollisionPointRec(virtMouse, musicSlider) &&
                 !CheckCollisionPointRec(virtMouse, sfxSlider) &&
                 !CheckCollisionPointRec(virtMouse, modeBtn) &&
-                !CheckCollisionPointRec(virtMouse, backBtn)) {
+                !CheckCollisionPointRec(virtMouse, backBtn) &&
+                !CheckCollisionPointRec(virtMouse, quitBtn)) {
                 game.currentState = PLAYING;
             }
         }
@@ -352,6 +366,8 @@ int main(void) {
                                  VIRTUAL_HEIGHT / 2 + 30, 200, 40};
             Rectangle backBtn = {VIRTUAL_WIDTH / 2 - 100,
                                  VIRTUAL_HEIGHT / 2 + 80, 200, 40};
+            Rectangle quitBtn = {VIRTUAL_WIDTH  / 2 - 100,
+                                 VIRTUAL_HEIGHT / 2 + 130, 200, 40};
 
             if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
                 if (CheckCollisionPointRec(virtMouse, musicSlider)) {
@@ -385,6 +401,25 @@ int main(void) {
                         // resume from pause
                         game.currentState = PLAYING;
                     }
+                } else if (CheckCollisionPointRec(virtMouse, quitBtn)) {
+                    InitPlayer(player, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
+                    boss.active = false;
+                    boss.isBossPhase = false;
+                    bossesDefeated = 0;
+                    InitEnemies(&game);
+                    InitBullets(&game);
+                    InitGems(&game);
+                    game.isSandbox = false;
+                    currentWave = 1;
+                    enemiesSpawned = 0;
+                    enemiesPerWave = 10;
+                    waveActive = true;
+                    wavePauseTimer = 0.0f;
+                    waveAnimActive = true;
+                    waveAnimTimer = 0.0f;
+                    // coinsAwarded = false;
+                    game.gameOverSoundPlayed = false;
+                    game.currentState = MENU;
                 }
             }
         } else if (game.currentState == UPGRADE) {
