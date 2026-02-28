@@ -92,7 +92,6 @@ void SpawnConfetti(Particle *confetti, Vector2 pos) {
 }
 
 static EnemyType PickEnemyType(int wave, int roll) {
-    roll = GetRandomValue(0, 100);
     if (wave == 1) return ENEMY_Circle_1class;
     if (wave == 2) return ENEMY_Square_1class;
     if (wave == 3) return roll < 50 ? ENEMY_Circle_1class : ENEMY_Square_1class;
@@ -121,16 +120,16 @@ static float DrawSlider(Rectangle rect, float value, const char *label)
     return value;
 }
 
-static void DrawPauseOverlay(Game *game, int sw, int sh)
+static void DrawPauseOverlay(Game *game)
 {
-    DrawRectangle(0, 0, sw, sh, Fade(BLACK, 0.6f));
-    DrawText("PAUSED", sw / 2 - MeasureText("PAUSED", 60) / 2,
-             sh / 2 - 120, 60, RAYWHITE);
+    DrawRectangle(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT, Fade(BLACK, 0.6f));
+    DrawText("PAUSED", VIRTUAL_WIDTH / 2 - MeasureText("PAUSED", 60) / 2,
+             VIRTUAL_HEIGHT / 2 - 120, 60, RAYWHITE);
 
-    Rectangle musicSlider = {sw / 2.0f - 150, sh / 2.0f - 60, 300, 20 };
-    Rectangle sfxSlider = {sw / 2.0f - 150, sh / 2.0f - 20, 300, 20 };
-    Rectangle modeBtn = { sw / 2.0f - 100, sh / 2.0f + 30, 200, 40 };
-    Rectangle backBtn = { sw / 2.0f - 100, sh / 2.0f + 80, 200, 40 };
+    Rectangle musicSlider = {VIRTUAL_WIDTH / 2.0f - 150, VIRTUAL_HEIGHT / 2.0f - 60, 300, 20 };
+    Rectangle sfxSlider = {VIRTUAL_WIDTH / 2.0f - 150, VIRTUAL_HEIGHT / 2.0f - 20, 300, 20 };
+    Rectangle modeBtn = { VIRTUAL_WIDTH / 2.0f - 100, VIRTUAL_HEIGHT / 2.0f + 30, 200, 40 };
+    Rectangle backBtn = { VIRTUAL_WIDTH / 2.0f - 100, VIRTUAL_HEIGHT / 2.0f + 80, 200, 40 };
 
     DrawSlider(musicSlider, game->musicVolume, "Music Volume");
     DrawSlider(sfxSlider,   game->sfxVolume,   "SFX Volume");
@@ -148,6 +147,34 @@ static void DrawPauseOverlay(Game *game, int sw, int sh)
     DrawText("RESUME", (int)(backBtn.x + 55), (int)(backBtn.y + 10), 20, BLACK);
 }
 
+static void ResetGame(Game *game, Boss *boss, int *bossesDefeated,
+                      int *currentWave, int *enemiesSpawned, int *enemiesPerWave,
+                      bool *waveActive, float *wavePauseTimer,
+                      bool *waveAnimActive, float *waveAnimTimer,
+                      float *globalTimer, float *spawnTimer) {
+    
+    InitPlayer(&game->player, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
+    InitEnemies(game);
+    InitBullets(game);
+    InitGems(game);
+    InitUpgrades(game);
+    boss->active = false;
+    boss->isBossPhase = false;
+    *bossesDefeated = 0;
+    *currentWave = 1;
+    *enemiesSpawned = 0;
+    *enemiesPerWave = 10;
+    *waveActive = true;
+    *wavePauseTimer = 0.0f;
+    *waveAnimActive = true;
+    *waveAnimTimer = 0.0f;
+    *globalTimer = 0.0f;
+    *spawnTimer = 0.0f;
+    game->isSandbox = false;
+    game->gameOverSoundPlayed = false;
+    game->levelMusicStarted = false;
+}
+
 int main(void) {
 
     SetConfigFlags(FLAG_WINDOW_RESIZABLE);
@@ -157,10 +184,8 @@ int main(void) {
     game.currentState = MENU;
     game.isSandbox = false;
     game.debug_mode = true;
-    const int screenWidth = 1280;
-    const int screenHeight = 720;
 
-    InitWindow(screenWidth, screenHeight, "Zion Defense");
+    InitWindow(VIRTUAL_WIDTH, VIRTUAL_HEIGHT, "Zion Defense");
     SetTargetFPS(60);
 
     // create render target for scaling
@@ -312,24 +337,11 @@ int main(void) {
             if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
                 if (CheckCollisionPointRec(virtMouse, startBtn)) {
                     // reset game state for new play
-                    InitPlayer(player, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
-                    InitEnemies(&game);
-                    InitBullets(&game);
-                    InitGems(&game);
-                    InitUpgrades(&game);
-                    boss.active = false;
-                    boss.isBossPhase = false;
-                    bossesDefeated = 0;
-                    currentWave = 1;
-                    enemiesSpawned = 0;
-                    enemiesPerWave = 10;
-                    waveActive = true;
-                    wavePauseTimer = 0.0f;
-                    waveAnimActive = true;
-                    waveAnimTimer = 0.0f;
-                    // coinsAwarded = false;
-                    game.gameOverSoundPlayed = false;
-                    // stop menu music
+                    ResetGame(&game, &boss, &bossesDefeated,
+                              &currentWave, &enemiesSpawned, &enemiesPerWave,
+                              &waveActive, &wavePauseTimer,
+                              &waveAnimActive, &waveAnimTimer,
+                              &globalTimer, &spawnTimer);
                     StopMusicStream(game.menuMusic);
                     game.menuMusicStarted = false;
                     game.currentState = PLAYING;
@@ -432,12 +444,12 @@ int main(void) {
                         enemiesSpawned < enemiesPerWave) {
                     Vector2 spawnPos;
                     if (GetRandomValue(0, 1) == 0) {
-                        spawnPos.x = GetRandomValue(-100, screenWidth + 100);
-                        spawnPos.y = GetRandomValue(0, 1) == 0 ? -100: screenHeight + 100;
+                        spawnPos.x = GetRandomValue(-100, VIRTUAL_WIDTH + 100);
+                        spawnPos.y = GetRandomValue(0, 1) == 0 ? -100: VIRTUAL_HEIGHT + 100;
                     } 
                     else {
-                        spawnPos.x = GetRandomValue(0, 1) == 0? -100: screenWidth + 100;
-                        spawnPos.y = GetRandomValue(-100, screenHeight + 100);
+                        spawnPos.x = GetRandomValue(0, 1) == 0? -100: VIRTUAL_WIDTH + 100;
+                        spawnPos.y = GetRandomValue(-100, VIRTUAL_HEIGHT + 100);
                     }
                     // change:new enemy types
                     EnemyType type = PickEnemyType(currentWave, GetRandomValue(0,100));
@@ -511,28 +523,17 @@ int main(void) {
                 PlaySound(game.sfxOops);
                 game.gameOverSoundPlayed = true;
             }
-            Rectangle btnRestart = {screenWidth / 2.0f - 150,
-                                    screenHeight / 2.0f + 50, 300, 60};
-            Rectangle btnMenu = {screenWidth / 2.0f - 150,
-                                    screenHeight / 2.0f + 130, 300, 60};
+            Rectangle btnRestart = {VIRTUAL_WIDTH / 2.0f - 150,
+                                    VIRTUAL_HEIGHT / 2.0f + 50, 300, 60};
+            Rectangle btnMenu = {VIRTUAL_WIDTH / 2.0f - 150,
+                                    VIRTUAL_HEIGHT / 2.0f + 130, 300, 60};
             if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
                 if (CheckCollisionPointRec(virtMouse, btnRestart)) {
-                    InitPlayer(player, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
-                    boss.active = false;
-                    boss.isBossPhase = false;
-                    bossesDefeated = 0;
-                    InitEnemies(&game);
-                    InitBullets(&game);
-                    InitGems(&game);
-                    game.isSandbox = false;
-                    currentWave = 1;
-                    enemiesSpawned = 0;
-                    enemiesPerWave = 10;
-                    waveActive = true;
-                    wavePauseTimer = 0.0f;
-                    waveAnimActive = true;
-                    waveAnimTimer = 0.0f;
-                    // coinsAwarded = false;
+                    ResetGame(&game, &boss, &bossesDefeated,
+                              &currentWave, &enemiesSpawned, &enemiesPerWave,
+                              &waveActive, &wavePauseTimer,
+                              &waveAnimActive, &waveAnimTimer,
+                              &globalTimer, &spawnTimer);
                     game.gameOverSoundPlayed = false;
                     game.currentState = PLAYING;
                 }
@@ -542,10 +543,10 @@ int main(void) {
             }
         }
         else if (game.currentState == VICTORY_PROMPT) {
-            Rectangle btnSandbox = {screenWidth / 2.0f - 150,
-                                    screenHeight / 2.0f, 300, 60};
-            Rectangle btnMenu = {screenWidth / 2.0f - 150,
-                                 screenHeight / 2.0f + 80, 300, 60};
+            Rectangle btnSandbox = { VIRTUAL_WIDTH / 2.0f - 150,
+                                     VIRTUAL_HEIGHT / 2.0f, 300, 60};
+            Rectangle btnMenu = {VIRTUAL_WIDTH / 2.0f - 150,
+                                 VIRTUAL_HEIGHT / 2.0f + 80, 300, 60};
         if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
                 if (CheckCollisionPointRec(virtMouse, btnSandbox)) {
                     game.isSandbox    = true;
@@ -613,26 +614,26 @@ int main(void) {
                      BLACK);
         }
         if (game.currentState == SETTINGS) {
-            DrawPauseOverlay(&game, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
+            DrawPauseOverlay(&game);
         }
         if (game.currentState == PAUSE) {
-            DrawPauseOverlay(&game, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
+            DrawPauseOverlay(&game);
         }
         if (game.currentState == VICTORY_PROMPT) {
-            DrawRectangle(0, 0, screenWidth, screenHeight,
+            DrawRectangle(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT,
                               Fade(BLACK, 0.8f));
             DrawText("BOSSES DEFEATED!",
-                    screenWidth / 2 - MeasureText("BOSSES DEFEATED!", 60) / 2,
-                    screenHeight / 2 - 150, 60, GOLD);
+                    VIRTUAL_WIDTH / 2 - MeasureText("BOSSES DEFEATED!", 60) / 2,
+                    VIRTUAL_HEIGHT / 2 - 150, 60, GOLD);
             DrawText("Do you want to continue in Endless Mode?",
-                    screenWidth / 2 -
+                    VIRTUAL_WIDTH / 2 -
                     MeasureText("Do you want to continue in Endless Mode?", 30) / 2,
-                    screenHeight / 2 - 70, 30, LIGHTGRAY);
+                    VIRTUAL_HEIGHT / 2 - 70, 30, LIGHTGRAY);
 
-            Rectangle btnSandbox = {screenWidth / 2.0f - 150,
-                                    screenHeight / 2.0f, 300, 60};
-            Rectangle btnMenu = {screenWidth / 2.0f - 150,
-                                screenHeight / 2.0f + 80, 300, 60};
+            Rectangle btnSandbox = {VIRTUAL_WIDTH / 2.0f - 150,
+                                    VIRTUAL_HEIGHT / 2.0f, 300, 60};
+            Rectangle btnMenu = {VIRTUAL_WIDTH / 2.0f - 150,
+                                VIRTUAL_HEIGHT / 2.0f + 80, 300, 60};
             bool hoverS = CheckCollisionPointRec(GetMousePosition(), btnSandbox);
             DrawRectangleRec(btnSandbox, hoverS ? GREEN : DARKGREEN);
             DrawText("CONTINUE (SANDBOX)", btnSandbox.x + 10, btnSandbox.y + 15, 25, BLACK);
@@ -642,12 +643,12 @@ int main(void) {
         }
         if (game.currentState == GAME_OVER) {
             // 1. Темна віньєтка та напівпрозорий фон
-            DrawRectangleGradientV(0, 0, screenWidth, screenHeight,
+            DrawRectangleGradientV(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT,
                                     Fade(BLANK, 0.0f), Fade(MAROON, 0.9f));
-            DrawRectangle(0, 0, screenWidth, screenHeight,
+            DrawRectangle(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT,
                             Fade(BLACK, 0.6f));
-            int textX = screenWidth / 2 - MeasureText("GAME OVER", 80) / 2;
-            int textY = screenHeight / 2 - 150;
+            int textX = VIRTUAL_WIDTH / 2 - MeasureText("GAME OVER", 80) / 2;
+            int textY = VIRTUAL_HEIGHT / 2 - 150;
             // 2. Ефект Глітчу (з ймовірністю 20% текст "двоїться" червоним
             // та блакитним)
             if (GetRandomValue(0, 100) > 80) {
@@ -663,14 +664,14 @@ int main(void) {
             int s = (int)globalTimer % 60;
             const char *timeText = TextFormat("Time Survived: %02d:%02d", m, s);
             DrawText(timeText,
-                     screenWidth / 2 - MeasureText(timeText, 30) / 2,
-                     screenHeight / 2 - 50, 30, LIGHTGRAY);
+                     VIRTUAL_WIDTH / 2 - MeasureText(timeText, 30) / 2,
+                     VIRTUAL_HEIGHT / 2 - 50, 30, LIGHTGRAY);
 
             // 4. Кнопки (Спробувати ще раз / Меню)
-            Rectangle btnRestart = {screenWidth / 2.0f - 150,
-                                    screenHeight / 2.0f + 50, 300, 60};
-            Rectangle btnMenu = {screenWidth / 2.0f - 150,
-                                 screenHeight / 2.0f + 130, 300, 60};
+            Rectangle btnRestart = {VIRTUAL_WIDTH / 2.0f - 150,
+                                    VIRTUAL_HEIGHT / 2.0f + 50, 300, 60};
+            Rectangle btnMenu = {VIRTUAL_WIDTH / 2.0f - 150,
+                                 VIRTUAL_HEIGHT / 2.0f + 130, 300, 60};
 
             bool hoverR =
                 CheckCollisionPointRec(GetMousePosition(), btnRestart);

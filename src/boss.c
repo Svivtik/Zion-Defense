@@ -25,7 +25,7 @@ void InitBoss(Boss *boss, BossType type) {
 
     if (type == BOSS_OMEGA) {
         boss->name = "OMEGA";
-        boss->maxHealth = 3000;
+        boss->maxHealth = 500;
         boss->radius = 60.0f;
         boss->pathRadius = 250.0f;
         boss->color = (Color){200, 40, 40, 255};
@@ -33,7 +33,7 @@ void InitBoss(Boss *boss, BossType type) {
         boss->sides = 6;
     } else if (type == BOSS_BETA) {
         boss->name = "BETA";
-        boss->maxHealth = 4500;
+        boss->maxHealth = 1000;
         boss->radius = 65.0f;
         boss->pathRadius = 250.0f;
         boss->color = (Color){40, 200, 40, 255};
@@ -41,7 +41,7 @@ void InitBoss(Boss *boss, BossType type) {
         boss->sides = 8;
     } else if (type == BOSS_ALPHA) {
         boss->name = "ALPHA";
-        boss->maxHealth = 6000;
+        boss->maxHealth = 1500;
         boss->radius = 70.0f;
         boss->pathRadius = 150.0f;
         boss->color = (Color){255, 230, 40, 255};
