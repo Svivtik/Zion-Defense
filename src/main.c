@@ -892,7 +892,7 @@ int main(void) {
             DrawRectangleRec(btnLangUA, (currentLanguage == 1) ? Fade(SKYBLUE, 0.4f) : (hoverUA ? LIGHTGRAY : GRAY));
             DrawRectangleLinesEx(btnLangUA, 2, (currentLanguage == 1) ? SKYBLUE : DARKGRAY);
             Vector2 uaSize = MeasureTextEx(game.font, "ЮА", 30, 1);
-            DrawTextEx(game.font, "ЮА",
+            DrawTextEx(game.font, "UA",
                       (Vector2){btnLangUA.x + (btnLangUA.width - uaSize.x) / 2.0f,
                                 btnLangUA.y + (btnLangUA.height - uaSize.y) / 2.0f},
                                 30, 1, (currentLanguage == 1) ? WHITE : BLACK);
