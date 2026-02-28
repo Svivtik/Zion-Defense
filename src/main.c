@@ -118,14 +118,26 @@ static float DrawSlider(Rectangle rect, float value, const char *label)
 
 static void DrawPauseOverlay(Game *game)
 {
+    const char *pauseName;
+    const char *resumeName;
+    if (game->currentState == SETTINGS) {
+        pauseName = "Settings";
+        resumeName = "Done";
+    }   
+    else {
+        pauseName = "PAUSED";
+        resumeName = "Resume";
+    }
+
     DrawRectangle(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT, Fade(BLACK, 0.6f));
-    DrawText("PAUSED", VIRTUAL_WIDTH / 2 - MeasureText("PAUSED", 60) / 2,
-             VIRTUAL_HEIGHT / 2 - 120, 60, RAYWHITE);
+    DrawText(pauseName, VIRTUAL_WIDTH / 2 - MeasureText(pauseName, 60) / 2,
+             VIRTUAL_HEIGHT / 2 - 160, 60, RAYWHITE);
 
     Rectangle musicSlider = {VIRTUAL_WIDTH / 2.0f - 150, VIRTUAL_HEIGHT / 2.0f - 60, 300, 20 };
     Rectangle sfxSlider = {VIRTUAL_WIDTH / 2.0f - 150, VIRTUAL_HEIGHT / 2.0f - 20, 300, 20 };
     Rectangle modeBtn = { VIRTUAL_WIDTH / 2.0f - 100, VIRTUAL_HEIGHT / 2.0f + 30, 200, 40 };
     Rectangle backBtn = { VIRTUAL_WIDTH / 2.0f - 100, VIRTUAL_HEIGHT / 2.0f + 80, 200, 40 };
+    Rectangle quitBtn = { VIRTUAL_WIDTH / 2.0f - 100, VIRTUAL_HEIGHT / 2.0f + 130, 200, 40 };
 
     DrawSlider(musicSlider, game->musicVolume, "Music Volume");
     DrawSlider(sfxSlider,   game->sfxVolume,   "SFX Volume");
@@ -134,20 +146,36 @@ static void DrawPauseOverlay(Game *game)
     Vector2 vm = GetVirtualMousePos();
     bool hoverMode = CheckCollisionPointRec(vm, modeBtn);
     bool hoverBack = CheckCollisionPointRec(vm, backBtn);
+    bool hoverQuit = CheckCollisionPointRec(vm, quitBtn);
 
     DrawRectangleRec(modeBtn, hoverMode ? LIGHTGRAY : GRAY);
-    DrawText(modeNames[game->renderMode],
-             (int)(modeBtn.x + 10), (int)(modeBtn.y + 10), 20, BLACK);
+    const char *modeName =  modeNames[game->renderMode];
+    DrawText(modeName,
+             (int)(modeBtn.x + (modeBtn.width - MeasureText(modeName, 20)) / 2),
+             (int)(modeBtn.y + (modeBtn.height - 20) / 2), 
+             20, BLACK);
 
     DrawRectangleRec(backBtn, hoverBack ? LIGHTGRAY : GRAY);
-    DrawText("RESUME", (int)(backBtn.x + 55), (int)(backBtn.y + 10), 20, BLACK);
+    DrawText(resumeName,
+             (int)(backBtn.x + (backBtn.width - MeasureText(resumeName, 20)) / 2),
+             (int)(backBtn.y + (backBtn.height - 20) / 2), 
+             20, BLACK);
+
+    if (game->currentState == PAUSE) {
+        DrawRectangleRec(quitBtn, hoverQuit ? (Color){255, 100, 100, 255} : (Color){180, 60, 60, 255});
+        DrawText("Quit to Title",
+                 (int)(quitBtn.x + (quitBtn.width - MeasureText("Quit to Title", 20)) / 2),
+                 (int)(quitBtn.y + (quitBtn.height - 20) / 2),
+                 20, WHITE);
+    }
 }
 
 static void ResetGame(Game *game, Boss *boss, int *bossesDefeated,
                       int *currentWave, int *enemiesSpawned, int *enemiesPerWave,
                       bool *waveActive, float *wavePauseTimer,
                       bool *waveAnimActive, float *waveAnimTimer,
-                      float *globalTimer, float *spawnTimer) {
+                      float *globalTimer, float *spawnTimer,
+                      bool *bossWaveActive, bool *bossSpawned) {
     
     InitPlayer(&game->player, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
     InitEnemies(game);
@@ -166,6 +194,8 @@ static void ResetGame(Game *game, Boss *boss, int *bossesDefeated,
     *waveAnimTimer = 0.0f;
     *globalTimer = 0.0f;
     *spawnTimer = 0.0f;
+    *bossWaveActive = false;
+    *bossSpawned = false;
     game->isSandbox = false;
     game->gameOverSoundPlayed = false;
     game->levelMusicStarted = false;
@@ -291,17 +321,9 @@ int main(void) {
                 game.currentState = PLAYING;
             }
         }
-
-        // pause button in corner
+			// pause button in corner
         Rectangle pauseBtn = {VIRTUAL_WIDTH - 50, 70, 40, 40};
         
-        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) &&
-            CheckCollisionPointRec(virtMouse, pauseBtn)) {
-            if (game.currentState == PLAYING)
-                game.currentState = PAUSE;
-            else if (game.currentState == PAUSE)
-                game.currentState = PLAYING;
-        }
         // clicking anywhere outside the pause-settings widgets resumes
         if (game.currentState == PAUSE &&
             IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
@@ -314,10 +336,13 @@ int main(void) {
                                  VIRTUAL_HEIGHT / 2 + 30, 200, 40};
             Rectangle backBtn = {VIRTUAL_WIDTH / 2 - 100,
                                  VIRTUAL_HEIGHT / 2 + 80, 200, 40};
+            Rectangle quitBtn = {VIRTUAL_WIDTH  / 2 - 100,
+                                 VIRTUAL_HEIGHT / 2 + 130, 200, 40};
             if (!CheckCollisionPointRec(virtMouse, musicSlider) &&
                 !CheckCollisionPointRec(virtMouse, sfxSlider) &&
                 !CheckCollisionPointRec(virtMouse, modeBtn) &&
-                !CheckCollisionPointRec(virtMouse, backBtn)) {
+                !CheckCollisionPointRec(virtMouse, backBtn) &&
+                !CheckCollisionPointRec(virtMouse, quitBtn)) {
                 game.currentState = PLAYING;
             }
         }
@@ -343,7 +368,8 @@ int main(void) {
                               &currentWave, &enemiesSpawned, &enemiesPerWave,
                               &waveActive, &wavePauseTimer,
                               &waveAnimActive, &waveAnimTimer,
-                              &globalTimer, &spawnTimer);
+                              &globalTimer, &spawnTimer,
+                            &bossWaveActive, &bossSpawned);
                     StopMusicStream(game.menuMusic);
                     game.menuMusicStarted = false;
                     game.currentState = PLAYING;
@@ -362,6 +388,8 @@ int main(void) {
                                  VIRTUAL_HEIGHT / 2 + 30, 200, 40};
             Rectangle backBtn = {VIRTUAL_WIDTH / 2 - 100,
                                  VIRTUAL_HEIGHT / 2 + 80, 200, 40};
+            Rectangle quitBtn = {VIRTUAL_WIDTH  / 2 - 100,
+                                 VIRTUAL_HEIGHT / 2 + 130, 200, 40};
 
             if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
                 if (CheckCollisionPointRec(virtMouse, musicSlider)) {
@@ -395,6 +423,20 @@ int main(void) {
                         // resume from pause
                         game.currentState = PLAYING;
                     }
+                } else if (CheckCollisionPointRec(virtMouse, quitBtn)) {
+                    ResetGame(&game, &boss, &bossesDefeated,
+                              &currentWave, &enemiesSpawned, &enemiesPerWave,
+                              &waveActive, &wavePauseTimer,
+                              &waveAnimActive, &waveAnimTimer,
+                              &globalTimer, &spawnTimer,
+                            &bossWaveActive, &bossSpawned);
+                    StopMusicStream(game.levelMusic);
+                    game.levelMusicStarted = false;
+
+                    StopMusicStream(game.menuMusic);
+                    game.menuMusicStarted = false;
+                    
+                    game.currentState = MENU;
                 }
             }
         } else if (game.currentState == UPGRADE) {
@@ -535,6 +577,14 @@ int main(void) {
             UpdateGems(&game, dt);
             UpdateMuzzleFlashes(&game, dt);
             UpdateShells(&game, dt);
+        
+        	if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) &&
+            	CheckCollisionPointRec(virtMouse, pauseBtn)) {
+            	if (game.currentState == PLAYING)
+                	game.currentState = PAUSE;
+            	else if (game.currentState == PAUSE)
+                	game.currentState = PLAYING;
+        	}
 
             // Фізика Конфеті
             for (int i = 0; i < MAX_PARTICLES; i++) {
@@ -574,7 +624,8 @@ int main(void) {
                               &currentWave, &enemiesSpawned, &enemiesPerWave,
                               &waveActive, &wavePauseTimer,
                               &waveAnimActive, &waveAnimTimer,
-                              &globalTimer, &spawnTimer);
+                              &globalTimer, &spawnTimer,
+                              &bossWaveActive, &bossSpawned);
                     game.gameOverSoundPlayed = false;
                     game.currentState = PLAYING;
                 }
