@@ -220,4 +220,6 @@ typedef struct Game {
     // render scaling
     RenderTexture2D renderTarget;
     int renderMode;  // 0 window, 1 fullscreen window, 2 fullscreen
+
+    Font font; // зберігання шрифту
 } Game;

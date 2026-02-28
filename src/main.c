@@ -12,6 +12,17 @@
 #include "shells.h"
 #include "upgrades.h"
 
+//для імпортування українських символів в raylib
+static int utf8_next(const unsigned char **s) {
+  unsigned char c = **s;
+  int cp;
+  if (c < 0x80) { cp = c; (*s) += 1; }
+  else if (c < 0xE0) { cp = (c & 0x1F) << 6  | ((*s)[1] & 0x3F); (*s) += 2; }
+  else if (c < 0xF0) { cp = (c & 0x0F) << 12 | ((*s)[1] & 0x3F) << 6 | ((*s)[2] & 0x3F); (*s) += 3; }
+  else { cp = (c & 0x07) << 18 | ((*s)[1] & 0x3F) << 12 | ((*s)[2] & 0x3F) << 6 | ((*s)[3] & 0x3F); (*s) += 4; }
+    return cp;
+}
+
 // apply a render mode: 0=windowed,1=borderless window,2=exclusive fullscreen
 static void ApplyRenderMode(int mode) {
     static bool borderlessActive = false;
@@ -106,13 +117,15 @@ static EnemyType PickEnemyType(int wave, int roll) {
     return ENEMY_Triangle;
 }
 
-static float DrawSlider(Rectangle rect, float value, const char *label)
+static float DrawSlider(Game *game, Rectangle rect, float value, const char *label)
 {
     DrawRectangleRec(rect, DARKGRAY);
     DrawRectangle((int)rect.x, (int)rect.y,
                   (int)(rect.width * value), (int)rect.height, SKYBLUE);
     DrawRectangleLinesEx(rect, 2, LIGHTGRAY);
-    DrawText(label, (int)rect.x, (int)rect.y - 20, 18, RAYWHITE);
+    DrawTextEx(game->font, label,
+           (Vector2){rect.x, rect.y - 20},
+           18, 1, RAYWHITE);
     return value;
 }
 
@@ -121,17 +134,19 @@ static void DrawPauseOverlay(Game *game)
     const char *pauseName;
     const char *resumeName;
     if (game->currentState == SETTINGS) {
-        pauseName = "Settings";
-        resumeName = "Done";
+        pauseName = translate("Settings");
+        resumeName = translate("Done");
     }   
     else {
-        pauseName = "PAUSED";
-        resumeName = "Resume";
+        pauseName = translate("Paused");
+        resumeName = translate("Resume");
     }
 
     DrawRectangle(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT, Fade(BLACK, 0.6f));
-    DrawText(pauseName, VIRTUAL_WIDTH / 2 - MeasureText(pauseName, 60) / 2,
-             VIRTUAL_HEIGHT / 2 - 160, 60, RAYWHITE);
+    Vector2 pauseSize = MeasureTextEx(game->font, pauseName, 60, 1);
+    DrawTextEx(game->font, pauseName,
+              (Vector2){VIRTUAL_WIDTH / 2.0f - pauseSize.x / 2.0f, VIRTUAL_HEIGHT / 2.0f - 160},
+              65, 1, RAYWHITE);
 
     Rectangle musicSlider = {VIRTUAL_WIDTH / 2.0f - 150, VIRTUAL_HEIGHT / 2.0f - 60, 300, 20 };
     Rectangle sfxSlider = {VIRTUAL_WIDTH / 2.0f - 150, VIRTUAL_HEIGHT / 2.0f - 20, 300, 20 };
@@ -139,10 +154,10 @@ static void DrawPauseOverlay(Game *game)
     Rectangle backBtn = { VIRTUAL_WIDTH / 2.0f - 100, VIRTUAL_HEIGHT / 2.0f + 80, 200, 40 };
     Rectangle quitBtn = { VIRTUAL_WIDTH / 2.0f - 100, VIRTUAL_HEIGHT / 2.0f + 130, 200, 40 };
 
-    DrawSlider(musicSlider, game->musicVolume, "Music Volume");
-    DrawSlider(sfxSlider,   game->sfxVolume,   "SFX Volume");
+    DrawSlider(game, musicSlider, game->musicVolume, translate("Music_Volume"));
+    DrawSlider(game, sfxSlider,   game->sfxVolume,   translate("SFX_Volume"));
 
-    const char *modeNames[] = { "Windowed", "Borderless", "Fullscreen" };
+    const char *modeNames[] = { translate("Windowed"), translate("Borderless"), translate("Fullscreen") };
     Vector2 vm = GetVirtualMousePos();
     bool hoverMode = CheckCollisionPointRec(vm, modeBtn);
     bool hoverBack = CheckCollisionPointRec(vm, backBtn);
@@ -150,23 +165,25 @@ static void DrawPauseOverlay(Game *game)
 
     DrawRectangleRec(modeBtn, hoverMode ? LIGHTGRAY : GRAY);
     const char *modeName =  modeNames[game->renderMode];
-    DrawText(modeName,
-             (int)(modeBtn.x + (modeBtn.width - MeasureText(modeName, 20)) / 2),
-             (int)(modeBtn.y + (modeBtn.height - 20) / 2), 
-             20, BLACK);
+    Vector2 modeSize = MeasureTextEx(game->font, modeName, 30, 1);
+    DrawTextEx(game->font, modeName,
+              (Vector2){modeBtn.x + (modeBtn.width - modeSize.x) / 2.0f,
+                        modeBtn.y + (modeBtn.height - modeSize.y) / 2.0f},
+              30, 1, BLACK);
 
     DrawRectangleRec(backBtn, hoverBack ? LIGHTGRAY : GRAY);
-    DrawText(resumeName,
-             (int)(backBtn.x + (backBtn.width - MeasureText(resumeName, 20)) / 2),
-             (int)(backBtn.y + (backBtn.height - 20) / 2), 
-             20, BLACK);
-
+    Vector2 resumeSize = MeasureTextEx(game->font, resumeName, 30, 1);
+    DrawTextEx(game->font, resumeName,
+              (Vector2){backBtn.x + (backBtn.width - resumeSize.x) / 2.0f,
+                        backBtn.y + (backBtn.height - resumeSize.y) / 2.0f},
+              30, 1, BLACK);
     if (game->currentState == PAUSE) {
         DrawRectangleRec(quitBtn, hoverQuit ? (Color){255, 100, 100, 255} : (Color){180, 60, 60, 255});
-        DrawText("Quit to Title",
-                 (int)(quitBtn.x + (quitBtn.width - MeasureText("Quit to Title", 20)) / 2),
-                 (int)(quitBtn.y + (quitBtn.height - 20) / 2),
-                 20, WHITE);
+        Vector2 quitSize = MeasureTextEx(game->font, translate("Quit_to_Title"), 30, 1);
+        DrawTextEx(game->font, translate("Quit_to_Title"),
+                  (Vector2){quitBtn.x + (quitBtn.width - quitSize.x) / 2.0f,
+                            quitBtn.y + (quitBtn.height - quitSize.y) / 2.0f},
+                  30, 1, WHITE);
     }
 }
 
@@ -203,9 +220,28 @@ static void ResetGame(Game *game, Boss *boss, int *bossesDefeated,
 
 int main(void) {
 
+    //імпортувати шрифт
+    int chars[1000];
+    int n = 0;
+    for (int i = 32; i <= 126; i++) chars[n++] = i;
+    const unsigned char *ukr = (const unsigned char *)
+        "АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯабвгґдеєжзиіїйклмнопрстуфхцчшщьюя";
+    while (*ukr) {
+        chars[n++] = utf8_next(&ukr);
+    }
+    
+    if (strcmp(get_string("lang", "ua"),"en") == 0)
+        load_translations("resource/lang/en_US.lang");
+    else 
+        load_translations("resource/lang/uk_UA.lang");
+    
     SetConfigFlags(FLAG_WINDOW_RESIZABLE);
 
+    InitWindow(VIRTUAL_WIDTH, VIRTUAL_HEIGHT, "Zion Defense");
+    SetTargetFPS(60);
+
     Game game = {0};
+    game.font = LoadFontEx("resource/fonts/NotoSans_Condensed-Bold.ttf", 120, chars, n); // імпортування шрифта
     Player *player = &game.player;
     game.currentState = MENU;
     game.isSandbox = false;
@@ -217,9 +253,6 @@ int main(void) {
     Particle confetti[MAX_PARTICLES] = {0};
     Camera2D camera = {0};
     camera.zoom = 1.0f;
-
-    InitWindow(VIRTUAL_WIDTH, VIRTUAL_HEIGHT, "Zion Defense");
-    SetTargetFPS(60);
 
     // create render target for scaling
     game.renderTarget = LoadRenderTexture(VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
@@ -680,21 +713,23 @@ int main(void) {
             DrawPlayerUI(&game);
             DrawBossUI(&boss, VIRTUAL_WIDTH);
             const char *waveText = bossWaveActive
-            ? TextFormat("BOSS %d!", bossesDefeated + 1)
-            : TextFormat("WAVE %d", currentWave);
-
-            DrawText(waveText, 30, 95, 28, bossWaveActive ? RED : (waveActive ? SKYBLUE : GRAY));
+            ? TextFormat(translate("boss"), bossesDefeated + 1)
+            : TextFormat(translate("wave"), currentWave);
+            DrawTextEx(game.font, waveText, (Vector2) {30, 95}, 35, 2,
+                 (bossWaveActive ? RED : (waveActive ? SKYBLUE : GRAY)));
 
             if (waveAnimActive) {
                 float t = waveAnimTimer / waveAnimDuration;
                 if (t > 1.0f) t = 1.0f;
                 float ease = t * t * (3 - 2 * t);
                 int fontSize = (int)(28 + (120 - 28) * ease);
-                int centerX = VIRTUAL_WIDTH / 2 - MeasureText(waveText, fontSize) / 2;
-                int centerY = VIRTUAL_HEIGHT / 2 - fontSize / 2;
+                Vector2 textSize = MeasureTextEx(game.font, waveText, fontSize, 2);
+                int centerX = VIRTUAL_WIDTH / 2 - textSize.x / 2;
+                int centerY = VIRTUAL_HEIGHT / 2 - textSize.y / 2;
+
                 Color col = bossWaveActive ? RED : SKYBLUE;
                 col.a = (unsigned char)(255 * (1.0f - t));
-                DrawText(waveText, centerX, centerY, fontSize, col);
+                DrawTextEx(game.font, waveText, (Vector2) {centerX, centerY}, fontSize, 2, col);
             }
             int minutes = (int)globalTimer / 60;
             int seconds = (int)globalTimer % 60;
@@ -720,10 +755,17 @@ int main(void) {
             Rectangle settingsBtn = {VIRTUAL_WIDTH / 2 - 100,
                                      VIRTUAL_HEIGHT / 2 + 30, 200, 40};
             DrawRectangleRec(startBtn, LIGHTGRAY);
-            DrawText("START", startBtn.x + 60, startBtn.y + 8, 24, BLACK);
+            Vector2 startSize = MeasureTextEx(game.font, translate("Start"), 30, 1);
+            DrawTextEx(game.font, translate("Start"),
+                      (Vector2){startBtn.x + (startBtn.width - startSize.x) / 2.0f,
+                                startBtn.y + (startBtn.height - startSize.y) / 2.0f},
+                      30, 1, BLACK);
             DrawRectangleRec(settingsBtn, LIGHTGRAY);
-            DrawText("SETTINGS", settingsBtn.x + 40, settingsBtn.y + 8, 24,
-                     BLACK);
+            Vector2 settingsSize = MeasureTextEx(game.font, translate("Settings"), 30, 1);
+            DrawTextEx(game.font, translate("Settings"),
+                      (Vector2){settingsBtn.x + (settingsBtn.width - settingsSize.x) / 2.0f,
+                                settingsBtn.y + (settingsBtn.height - settingsSize.y) / 2.0f},
+                      30, 1, BLACK);
         }
         if (game.currentState == SETTINGS) {
             DrawPauseOverlay(&game);
@@ -759,25 +801,29 @@ int main(void) {
                                     Fade(BLANK, 0.0f), Fade(MAROON, 0.9f));
             DrawRectangle(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT,
                             Fade(BLACK, 0.6f));
-            int textX = VIRTUAL_WIDTH / 2 - MeasureText("GAME OVER", 80) / 2;
+            Vector2 goSize = MeasureTextEx(game.font, translate("Game_Over"), 100, 1);
+            int textX = VIRTUAL_WIDTH / 2 - goSize.x / 2;
             int textY = VIRTUAL_HEIGHT / 2 - 150;
             // 2. Ефект Глітчу (з ймовірністю 20% текст "двоїться" червоним
             // та блакитним)
             if (GetRandomValue(0, 100) > 80) {
-                DrawText("GAME OVER", textX + GetRandomValue(-6, 6),
-                         textY + GetRandomValue(-6, 6), 80, RED);
-                DrawText("GAME OVER", textX + GetRandomValue(-6, 6),
-                         textY + GetRandomValue(-6, 6), 80, SKYBLUE);
+                DrawTextEx(game.font, translate("Game_Over"),
+                          (Vector2) {textX + GetRandomValue(-6, 6), textY + GetRandomValue(-6, 6)},
+                          100, 1, RED);
+                DrawTextEx(game.font, translate("Game_Over"),
+                          (Vector2) {textX + GetRandomValue(-6, 6), textY + GetRandomValue(-6, 6)},
+                          100, 1, SKYBLUE);
             }
-            DrawText("GAME OVER", textX, textY, 80, WHITE);
+            DrawTextEx(game.font, translate("Game_Over"), (Vector2){textX, textY}, 100, 1, WHITE);
 
             // 3. Час виживання
             int m = (int)globalTimer / 60;
             int s = (int)globalTimer % 60;
-            const char *timeText = TextFormat("Time Survived: %02d:%02d", m, s);
-            DrawText(timeText,
-                     VIRTUAL_WIDTH / 2 - MeasureText(timeText, 30) / 2,
-                     VIRTUAL_HEIGHT / 2 - 50, 30, LIGHTGRAY);
+            const char *timeText = TextFormat(translate("Time_survived"), m, s);
+            Vector2 timeSize = MeasureTextEx(game.font, timeText, 40, 1);
+            DrawTextEx(game.font, timeText, 
+                      (Vector2){VIRTUAL_WIDTH / 2 - timeSize.x / 2, VIRTUAL_HEIGHT / 2.0f - 50},
+                      40, 1, LIGHTGRAY);
 
             // 4. Кнопки (Спробувати ще раз / Меню)
             Rectangle btnRestart = {VIRTUAL_WIDTH / 2.0f - 150,
@@ -785,17 +831,19 @@ int main(void) {
             Rectangle btnMenu = {VIRTUAL_WIDTH / 2.0f - 150,
                                  VIRTUAL_HEIGHT / 2.0f + 130, 300, 60};
 
-            bool hoverR =
-                CheckCollisionPointRec(GetMousePosition(), btnRestart);
+            bool hoverR = CheckCollisionPointRec(GetMousePosition(), btnRestart);
             DrawRectangleRec(btnRestart, hoverR ? LIGHTGRAY : GRAY);
-            DrawText("TRY AGAIN", btnRestart.x + 80, btnRestart.y + 15, 25,
-                 BLACK);
+            Vector2 trySize = MeasureTextEx(game.font, translate("Try_Again"), 40, 1);
+            DrawTextEx(game.font, translate("Try_Again"),
+                      (Vector2){btnRestart.x + 150 - trySize.x / 2.0f, btnRestart.y + 15},
+                      40, 1, BLACK);
 
-            bool hoverM =
-                CheckCollisionPointRec(GetMousePosition(), btnMenu);
+            bool hoverM = CheckCollisionPointRec(GetMousePosition(), btnMenu);
             DrawRectangleRec(btnMenu, hoverM ? LIGHTGRAY : GRAY);
-            DrawText("MAIN MENU", btnMenu.x + 80, btnMenu.y + 15, 25,
-                     BLACK);
+            Vector2 menuSize = MeasureTextEx(game.font, translate("Main_Menu"), 40, 1);
+            DrawTextEx(game.font, translate("Main_Menu"),
+                      (Vector2){btnMenu.x + 150 - menuSize.x / 2.0f, btnMenu.y + 15},
+                      40, 1, BLACK);
         }
         EndTextureMode();
         BeginDrawing();
