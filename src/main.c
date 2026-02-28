@@ -118,9 +118,20 @@ static float DrawSlider(Rectangle rect, float value, const char *label)
 }
 
 static void DrawPauseOverlay(Game *game, int sw, int sh)
-{
+{   
+    const char *pauseName;
+    const char *resumeName;
+    if (game->currentState == SETTINGS) {
+        pauseName = "Settings";
+        resumeName = "Done";
+    }   
+    else {
+        pauseName = "PAUSED";
+        resumeName = "Resume";
+    }
+
     DrawRectangle(0, 0, sw, sh, Fade(BLACK, 0.6f));
-    DrawText("PAUSED", sw / 2 - MeasureText("PAUSED", 60) / 2,
+    DrawText(pauseName, sw / 2 - MeasureText(pauseName, 60) / 2,
              sh / 2 - 160, 60, RAYWHITE);
 
     Rectangle musicSlider = {sw / 2.0f - 150, sh / 2.0f - 60, 300, 20 };
@@ -144,8 +155,8 @@ static void DrawPauseOverlay(Game *game, int sw, int sh)
              20, BLACK);
 
     DrawRectangleRec(backBtn, hoverBack ? LIGHTGRAY : GRAY);
-    DrawText("RESUME",
-             (int)(backBtn.x + (backBtn.width - MeasureText("RESUME", 20)) / 2),
+    DrawText(resumeName,
+             (int)(backBtn.x + (backBtn.width - MeasureText(resumeName, 20)) / 2),
              (int)(backBtn.y + (backBtn.height - 20) / 2), 
              20, BLACK);
 }
