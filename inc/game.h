@@ -30,7 +30,8 @@ typedef enum GameState {
     PAUSE,
     UPGRADE,
     GAME_OVER,
-    VICTORY_PROMPT
+    VICTORY_PROMPT,
+    LEADERBOARD
 } GameState;
 
 typedef struct Player {

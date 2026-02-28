@@ -11,6 +11,7 @@
 #include "raylib.h"
 #include "shells.h"
 #include "upgrades.h"
+#include "leaderboard_client.h"
 
 // apply a render mode: 0=windowed,1=borderless window,2=exclusive fullscreen
 static void ApplyRenderMode(int mode) {
@@ -188,6 +189,9 @@ int main(void) {
     Camera2D camera = {0};
     camera.zoom = 1.0f;
 
+    t_name_with_value records[10] = {0};
+    bool recordsLoaded = false;
+
     InitWindow(VIRTUAL_WIDTH, VIRTUAL_HEIGHT, "Zion Defense");
     SetTargetFPS(60);
 
@@ -255,6 +259,19 @@ int main(void) {
     float wavePauseTimer = 0.0f;
     float timeBetweenSpawns = 0.6f;
     float timeBetweenWaves = 1.5f;
+
+    static int currentLanguage = 0;
+
+    // для авторизації
+    static char playerName[32] = {0};
+    static bool nameLoaded = false;
+    if (!nameLoaded) {
+        const char *savedName = get_string("username", "");
+        if (savedName) strncpy(playerName, savedName, 15);
+        nameLoaded = true;
+    }
+    static bool showAuthWindow = false;
+    static int framesCounter = 0;
 
     // Баланс монет
     int totalCoins = get_int("usermoney", 0);
@@ -327,26 +344,88 @@ int main(void) {
                 StopMusicStream(game.levelMusic);
                 game.levelMusicStarted = false;
             }
-            Rectangle startBtn = {VIRTUAL_WIDTH / 2 - 100,
-                                  VIRTUAL_HEIGHT / 2 - 30, 200, 40};
-            Rectangle settingsBtn = {VIRTUAL_WIDTH / 2 - 100,
-                                     VIRTUAL_HEIGHT / 2 + 30, 200, 40};
-            if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-                if (CheckCollisionPointRec(virtMouse, startBtn)) {
-                    // reset game state for new play
-                    ResetGame(&game, &boss, &bossesDefeated,
-                              &currentWave, &enemiesSpawned, &enemiesPerWave,
-                              &waveActive, &wavePauseTimer,
-                              &waveAnimActive, &waveAnimTimer,
-                              &globalTimer, &spawnTimer);
-                    StopMusicStream(game.menuMusic);
-                    game.menuMusicStarted = false;
-                    game.currentState = PLAYING;
-                } else if (CheckCollisionPointRec(virtMouse, settingsBtn)) {
-                    game.currentState = SETTINGS;
+            Rectangle authBtn = {VIRTUAL_WIDTH - 180, 20, 160, 40};
+            if (showAuthWindow) {
+                framesCounter++;
+
+                int key = GetCharPressed();
+                while (key > 0) {
+                    if ((key >= 32) && (key <= 125) && (strlen(playerName) < 15)) {
+                        int len = strlen(playerName);
+                        playerName[len] = (char)key;
+                        playerName[len+1] = '\0';
+                        set_string("username", playerName);
+                    }
+                    key = GetCharPressed();
+                }
+                // Видалення (Backspace)
+                if (IsKeyPressed(KEY_BACKSPACE)) {
+                    int len = strlen(playerName);
+                    if (len > 0) {
+                        playerName[len - 1] = '\0';
+                        set_string("username", playerName); // АВТОЗБЕРЕЖЕННЯ
+                    }
+                }
+                // Закрити вікно на ENTER, ESCAPE або клік повз
+                Rectangle authPanel = { VIRTUAL_WIDTH / 2 - 200, VIRTUAL_HEIGHT / 2 - 100, 400, 200 };
+                if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_ESCAPE) || 
+                   (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !CheckCollisionPointRec(GetVirtualMousePos(), authPanel))) {
+                    showAuthWindow = false;
                 }
             }
-        } else if (game.currentState == SETTINGS ||
+            else {
+                Rectangle startBtn = {VIRTUAL_WIDTH / 2 - 100,
+                                  VIRTUAL_HEIGHT / 2 - 60, 200, 40};
+                Rectangle boardBtn = {VIRTUAL_WIDTH / 2 - 100,
+                                     VIRTUAL_HEIGHT / 2, 200, 40};
+                Rectangle settingsBtn = {VIRTUAL_WIDTH / 2 - 100,
+                                     VIRTUAL_HEIGHT / 2 + 60, 200, 40};
+
+                Rectangle btnLangEN = {30, VIRTUAL_HEIGHT - 70, 60, 40};
+                Rectangle btnLangUA = {100, VIRTUAL_HEIGHT - 70, 60, 40};
+
+                if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+                    if (CheckCollisionPointRec(GetVirtualMousePos(), authBtn)) {
+                        showAuthWindow= true;
+                    } else if (CheckCollisionPointRec(virtMouse, btnLangEN)) {
+                        currentLanguage = 0;
+                    } else if (CheckCollisionPointRec(virtMouse, btnLangUA)) {
+                        currentLanguage = 1;
+                    } else if (CheckCollisionPointRec(virtMouse, startBtn)) {
+                        // reset game state for new play
+                        ResetGame(&game, &boss, &bossesDefeated,
+                                &currentWave, &enemiesSpawned, &enemiesPerWave,
+                                &waveActive, &wavePauseTimer,
+                                &waveAnimActive, &waveAnimTimer,
+                                &globalTimer, &spawnTimer);
+                        StopMusicStream(game.menuMusic);
+                        game.menuMusicStarted = false;
+                        game.currentState = PLAYING;
+                    } else if (CheckCollisionPointRec(virtMouse, boardBtn)) {
+                        game.currentState = LEADERBOARD;
+                    recordsLoaded = false; 
+                    } else if (CheckCollisionPointRec(virtMouse, settingsBtn)) {
+                        game.currentState = SETTINGS;
+                    }
+                }
+            }
+        } else if (game.currentState == LEADERBOARD) {
+            if (!recordsLoaded) {
+                t_name_with_value *fetched = get_time_records();
+                if (fetched) {
+                    for (int i = 0; i < 10; i++) {
+                        records[i] = fetched[i];
+                    }
+                }
+                recordsLoaded = true;
+            }
+            Rectangle backBtn = {VIRTUAL_WIDTH / 2 - 100, 
+                VIRTUAL_HEIGHT - 100, 200, 40};
+            if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && 
+            CheckCollisionPointRec(virtMouse, backBtn)) {
+                game.currentState = MENU;
+            }
+        }else if (game.currentState == SETTINGS ||
                    game.currentState == PAUSE) {
             // adjust volumes and render mode
             Rectangle musicSlider = {VIRTUAL_WIDTH / 2 - 150,
@@ -519,6 +598,11 @@ int main(void) {
             if (!game.gameOverSoundPlayed) {
                 PlaySound(game.sfxOops);
                 game.gameOverSoundPlayed = true;
+
+                //Відправка рекорду на сервер
+                if (strlen(playerName) > 0) {
+                    send_new_time_record(playerName, (int)globalTimer);
+                }
             }
             Rectangle btnRestart = {VIRTUAL_WIDTH / 2.0f - 150,
                                     VIRTUAL_HEIGHT / 2.0f + 50, 300, 60};
@@ -603,16 +687,122 @@ int main(void) {
             // simple menu background
             DrawText("ZION DEFENSE",
                      VIRTUAL_WIDTH / 2 - MeasureText("ZION DEFENSE", 40) / 2,
-                     VIRTUAL_HEIGHT / 2 - 100, 40, SKYBLUE);
+                     VIRTUAL_HEIGHT / 2 - 140, 40, SKYBLUE);
             Rectangle startBtn = {VIRTUAL_WIDTH / 2 - 100,
-                                  VIRTUAL_HEIGHT / 2 - 30, 200, 40};
+                                  VIRTUAL_HEIGHT / 2 - 60, 200, 40};
+            Rectangle boardBtn = {VIRTUAL_WIDTH / 2 - 100,
+                                  VIRTUAL_HEIGHT / 2, 200, 40};
             Rectangle settingsBtn = {VIRTUAL_WIDTH / 2 - 100,
-                                     VIRTUAL_HEIGHT / 2 + 30, 200, 40};
-            DrawRectangleRec(startBtn, LIGHTGRAY);
-            DrawText("START", startBtn.x + 60, startBtn.y + 8, 24, BLACK);
-            DrawRectangleRec(settingsBtn, LIGHTGRAY);
-            DrawText("SETTINGS", settingsBtn.x + 40, settingsBtn.y + 8, 24,
+                                     VIRTUAL_HEIGHT / 2 + 60, 200, 40};
+
+            bool hoverStart = CheckCollisionPointRec(virtMouse, startBtn);
+            DrawRectangleRec(startBtn, hoverStart ? LIGHTGRAY : GRAY);
+            DrawText("START", startBtn.x + 65, startBtn.y + 10, 20, BLACK);
+            bool hoverBoard = CheckCollisionPointRec(virtMouse, boardBtn);
+            DrawRectangleRec(boardBtn, hoverBoard ? LIGHTGRAY : GRAY);
+            DrawText("LEADERBOARD", boardBtn.x + 25, boardBtn.y + 10, 20, BLACK);
+            bool hoverSet = CheckCollisionPointRec(virtMouse, settingsBtn);
+            DrawRectangleRec(settingsBtn, hoverSet ? LIGHTGRAY : GRAY);
+            DrawText("SETTINGS", settingsBtn.x + 50, settingsBtn.y + 10, 20,
                      BLACK);
+
+            Rectangle btnLangEN = {30, VIRTUAL_HEIGHT - 70, 60, 40};
+            Rectangle btnLangUA = {100, VIRTUAL_HEIGHT - 70, 60, 40};
+
+            bool hoverEN = CheckCollisionPointRec(virtMouse, btnLangEN);
+            bool hoverUA = CheckCollisionPointRec(virtMouse, btnLangUA);
+
+            // Кнопка EN
+            DrawRectangleRec(btnLangEN, (currentLanguage == 0) ? Fade(SKYBLUE, 0.4f) : (hoverEN ? LIGHTGRAY : GRAY));
+            DrawRectangleLinesEx(btnLangEN, 2, (currentLanguage == 0) ? SKYBLUE : DARKGRAY);
+            DrawText("EN", btnLangEN.x + 15, btnLangEN.y + 10, 20, (currentLanguage == 0) ? WHITE : BLACK);
+
+            // Кнопка UA
+            DrawRectangleRec(btnLangUA, (currentLanguage == 1) ? Fade(SKYBLUE, 0.4f) : (hoverUA ? LIGHTGRAY : GRAY));
+            DrawRectangleLinesEx(btnLangUA, 2, (currentLanguage == 1) ? SKYBLUE : DARKGRAY);
+            DrawText("UA", btnLangUA.x + 15, btnLangUA.y + 10, 20, (currentLanguage == 1) ? WHITE : BLACK);
+
+            // --- КНОПКА ПРОФІЛЮ (АВТОРИЗАЦІЯ) ---
+            Rectangle authBtn = { VIRTUAL_WIDTH - 180, 20, 160, 40 };
+            bool hoverAuth = CheckCollisionPointRec(GetVirtualMousePos(), authBtn) && !showAuthWindow;
+            DrawRectangleRec(authBtn, hoverAuth ? LIGHTGRAY : GRAY);
+            
+            // Якщо ім'я є - пишемо його, якщо ні - пишемо LOGIN
+            const char* btnText = (strlen(playerName) > 0) ? playerName : "LOGIN";
+            DrawText(btnText, authBtn.x + authBtn.width/2 - MeasureText(btnText, 20)/2, authBtn.y + 10, 20, BLACK);
+
+            // --- ВІКНО АВТОРИЗАЦІЇ (СУПЕР-ПАНЕЛЬ) ---
+            if (showAuthWindow) {
+                // Затемнення фону (не дає відволікатись на інші кнопки)
+                DrawRectangle(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT, Fade(BLACK, 0.7f));
+                
+                // Сама панель
+                Rectangle authPanel = { VIRTUAL_WIDTH / 2 - 200, VIRTUAL_HEIGHT / 2 - 100, 400, 200 };
+                DrawRectangleRec(authPanel, Fade(DARKGRAY, 0.9f));
+                DrawRectangleLinesEx(authPanel, 2, SKYBLUE);
+
+                DrawText("ENTER YOUR NAME", authPanel.x + 200 - MeasureText("ENTER YOUR NAME", 20)/2, authPanel.y + 30, 20, SKYBLUE);
+
+                // Біле поле для вводу тексту
+                Rectangle textBox = { authPanel.x + 50, authPanel.y + 80, 300, 40 };
+                DrawRectangleRec(textBox, LIGHTGRAY);
+                DrawRectangleLinesEx(textBox, 2, ((framesCounter/20)%2 == 0) ? SKYBLUE : DARKGRAY);
+
+                DrawText(playerName, textBox.x + 10, textBox.y + 10, 20, BLACK);
+
+                // Курсор, що блимає
+                if (((framesCounter/20)%2 == 0) && strlen(playerName) < 15) {
+                    DrawText("_", textBox.x + 10 + MeasureText(playerName, 20), textBox.y + 10, 20, SKYBLUE);
+                }
+
+                DrawText("Press ENTER to close", authPanel.x + 200 - MeasureText("Press ENTER to close", 16)/2, authPanel.y + 150, 16, GRAY);
+            }
+        }
+        if (game.currentState == LEADERBOARD) {
+            DrawText("LEADERBOARD", VIRTUAL_WIDTH / 2 - MeasureText("LEADERBOARD", 40) / 2, 50, 40, SKYBLUE);
+            
+            int panelWidth = 500;
+            int panelHeight = 400;
+            int panelX = VIRTUAL_WIDTH / 2 - panelWidth / 2;
+            int panelY = 120;
+
+            DrawRectangle(panelX, panelY, panelWidth, panelHeight, Fade(DARKGRAY, 0.8f));
+            DrawRectangleLines(panelX, panelY, panelWidth, panelHeight, SKYBLUE);
+
+            if (!recordsLoaded) {
+                DrawText("Connecting to server...", VIRTUAL_WIDTH / 2 - 
+                    MeasureText("Connecting to server...", 20) / 2, panelY + 180, 20, LIGHTGRAY);
+            } else {
+                // Заголовки стовпців
+                DrawText("RANK", panelX + 30, panelY + 20, 20, LIGHTGRAY);
+                DrawText("NAME", panelX + 120, panelY + 20, 20, LIGHTGRAY);
+                DrawText("SCORE", panelX + 380, panelY + 20, 20, LIGHTGRAY);
+                DrawLine(panelX + 20, panelY + 50, panelX + panelWidth - 20, panelY + 50, SKYBLUE);
+
+                // Виведення 10 рекордів
+                for (int i = 0; i < 10; i++) {
+                    int rowY = panelY + 70 + i * 30;
+
+                    // Чередування кольорів рядків (зебра) для зручності читання
+                    if (i % 2 == 0) DrawRectangle(panelX + 10, rowY - 5, panelWidth - 20, 30, Fade(SKYBLUE, 0.1f));
+
+                    // Створюємо кастомні яскраві кольори для медалей
+                    Color silverMedal = (Color){ 170, 190, 210, 255 }; // Яскраве срібло з легким блакитним відтінком
+                    Color bronzeMedal = (Color){ 205, 127, 50, 255 };  // Насичена класична бронза
+                    // Колір для топ-3 (Золото, Срібло, Бронза)
+                    Color rankCol = (i == 0) ? GOLD : (i == 1) ? silverMedal : (i == 2) ? bronzeMedal : RAYWHITE;
+
+                    DrawText(TextFormat("#%d", i + 1), panelX + 40, rowY, 20, rankCol);
+                    DrawText(records[i].name, panelX + 120, rowY, 20, RAYWHITE);
+                    DrawText(TextFormat("%d", records[i].value), panelX + 380, rowY, 20, SKYBLUE);
+                }
+            }
+
+            // Кнопка BACK
+            Rectangle backBtn = {VIRTUAL_WIDTH / 2 - 100, VIRTUAL_HEIGHT - 80, 200, 40};
+            bool hoverBack = CheckCollisionPointRec(virtMouse, backBtn);
+            DrawRectangleRec(backBtn, hoverBack ? LIGHTGRAY : GRAY);
+            DrawText("BACK", backBtn.x + 75, backBtn.y + 10, 20, BLACK);
         }
         if (game.currentState == SETTINGS) {
             DrawPauseOverlay(&game);
