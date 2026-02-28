@@ -259,9 +259,6 @@ int main(void) {
     t_name_with_value records[10] = {0};
     bool recordsLoaded = false;
 
-    InitWindow(VIRTUAL_WIDTH, VIRTUAL_HEIGHT, "Zion Defense");
-    SetTargetFPS(60);
-
     // create render target for scaling
     game.renderTarget = LoadRenderTexture(VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
     game.renderMode = 0;  // start windowed
