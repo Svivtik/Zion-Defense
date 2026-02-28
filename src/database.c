@@ -246,27 +246,26 @@ const char *get_string(const char *id, const char *default_value) {
 }
 
 //-----------------------------переклад----------------------------------
+static const char *currentLangFile = "resource/lang/uk_UA.lang";
+
 t_entry *load_translations(const char *filename) {
     static t_entry db[MAX_TRANSLATIONS];
-    static bool imported = false;
     int status;
 
-    if (imported)
-        return db;
+    currentLangFile = filename;
     status = load_db(filename, db, MAX_TRANSLATIONS);
     if (status < 0)
         return NULL;
-    imported = true;
     return db;
 }
 
 const char *translate(const char *id) {
-    t_entry *db = load_translations("resource/lang/uk_UA.lang");
+    t_entry *db = load_translations(currentLangFile);
     t_entry *entry;
 
-    if(!db)
+    if (!db)
         return id;
-    entry = find_entry(id,db);
+    entry = find_entry(id, db);
     if (entry && entry->type == TYPE_STRING)
         return entry->value.string;
     return id;
